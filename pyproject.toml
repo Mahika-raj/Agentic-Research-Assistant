@@ -11,6 +11,11 @@ dependencies = [
     "python-dotenv",
     "pytest",
     "pytest-asyncio",
+    "fastembed",
+    "qdrant-client",
+    "tiktoken",
+    "tqdm",
+    "onnxruntime<=1.23.2",
 ]
 
 [build-system]
