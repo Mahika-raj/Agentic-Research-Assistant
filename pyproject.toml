@@ -16,6 +16,7 @@ dependencies = [
     "tiktoken",
     "tqdm",
     "onnxruntime<=1.23.2",
+    "rank-bm25",
 ]
 
 [build-system]
