@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.env
+data/raw/
+data/parsed/
+*.pyc
+traces/
+evals/results/
+.qdrant/
+.streamlit/
