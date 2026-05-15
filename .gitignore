@@ -8,3 +8,5 @@ traces/
 evals/results/
 .qdrant/
 .streamlit/
+.DS_Store
+**/.DS_Store
