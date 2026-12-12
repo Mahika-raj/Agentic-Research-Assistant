@@ -243,7 +243,3 @@ A few choices worth calling out:
 - [Qdrant docs](https://qdrant.tech/documentation/) — vector store
 - [fastembed](https://qdrant.github.io/fastembed/) — ONNX embeddings
 - [Anthropic API docs](https://docs.claude.com/en/api/overview) — LLM
-
----
-
-🛠️ Built with [Claude Code](https://claude.com/claude-code).
