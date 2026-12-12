@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from src.agents.agent import AgentResult, ResearchAgent
 from src.agents.tracing import TraceWriter
+from src.agents.verifier import VerificationResult, Verifier
 from src.llm.client import LLMClient
 
 # ---------------------------------------------------------------------------
@@ -70,6 +71,7 @@ class StageTimings:
     research_s: float = 0.0
     analysis_s: float = 0.0
     writing_s: float = 0.0
+    verify_s: float = 0.0
 
 
 @dataclass
@@ -83,10 +85,16 @@ class MultiAgentResult:
     sources: list[str]
     latency_s: float
     timings: StageTimings = field(default_factory=StageTimings)
+    draft_answer: str = ""  # the writer's answer before verification
+    verification: VerificationResult | None = None
 
 
 class MultiAgentOrchestrator:
-    """Runs the four-stage pipeline. Researchers run concurrently in worker threads."""
+    """Runs the pipeline. Researchers run concurrently in worker threads.
+
+    With a verifier, a fifth stage fact-checks the writer's answer against the cited
+    papers and replaces it with the revised answer.
+    """
 
     def __init__(
         self,
@@ -95,8 +103,10 @@ class MultiAgentOrchestrator:
         max_sub_questions: int = 3,
         max_concurrency: int = 3,
         tracer: TraceWriter | None = None,
+        verifier: Verifier | None = None,
     ) -> None:
         self._llm = llm
+        self._verifier = verifier
         self._researcher = researcher
         self._max_sub = max_sub_questions
         self._max_concurrency = max_concurrency
@@ -176,6 +186,14 @@ class MultiAgentOrchestrator:
         answer = await asyncio.to_thread(self.write, question, analysis)
         timings.writing_s = round(time.monotonic() - t, 4)
 
+        draft = answer
+        verification: VerificationResult | None = None
+        if self._verifier is not None:
+            t = time.monotonic()
+            verification = await asyncio.to_thread(self._verifier.verify, question, answer)
+            answer = verification.revised_answer
+            timings.verify_s = round(time.monotonic() - t, 4)
+
         sources: dict[str, None] = {}
         for r in research:
             for aid in r.sources:
@@ -191,6 +209,8 @@ class MultiAgentOrchestrator:
             sources=list(sources),
             latency_s=round(time.monotonic() - start, 4),
             timings=timings,
+            draft_answer=draft,
+            verification=verification,
         )
         if self._tracer is not None:
             self._tracer.write("multi", run_id, result)

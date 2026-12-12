@@ -124,3 +124,18 @@ def test_multi_run_is_traced(tmp_path: Path) -> None:
     assert rows[0]["result"]["plan"]["sub_questions"][0]["question"] == "defense?"
     assert rows[0]["result"]["analysis"]["gaps"] == ["No data on video."]
     assert rows[0]["result"]["research"][0]["answer"].startswith("Report on")
+
+
+def test_verifier_stage_replaces_answer() -> None:
+    from src.agents.verifier import VerificationResult
+
+    class FakeVerifier:
+        def verify(self, question: str, answer: str, revise: bool = True) -> VerificationResult:
+            return VerificationResult(question=question, original_answer=answer,
+                                      revised_answer="Checked answer.", revised=True)
+
+    orch = MultiAgentOrchestrator(PipelineLLM(_plan("defense?")), FakeResearcher(), verifier=FakeVerifier())  # type: ignore[arg-type]
+    result = orch.run("q")
+    assert result.draft_answer == "Final answer [2605.00001]."
+    assert result.answer == "Checked answer."
+    assert result.verification is not None and result.verification.revised

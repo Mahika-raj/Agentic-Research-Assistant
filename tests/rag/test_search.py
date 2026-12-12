@@ -261,3 +261,25 @@ def test_bm25_built_lazily_when_cache_empty(
 
     mock_client.scroll.assert_called()
     assert len(results) <= 3
+
+
+# ---------------------------------------------------------------------------
+# Paper filter (used by the verifier)
+# ---------------------------------------------------------------------------
+
+def test_arxiv_filter_restricts_sparse_and_passes_dense_filter(
+    patch_deps: None, mock_client: MagicMock
+) -> None:
+    # The mock's dense hits ignore the filter, so drop them to isolate the sparse side.
+    mock_client.query_points.return_value = _query_response([], DENSE_SCORES)
+    results = search("attention convolution", k=6, alpha=0.0, arxiv_ids=["1002.0002"])
+
+    assert results and {r.arxiv_id for r in results} == {"1002.0002"}
+    query_filter = mock_client.query_points.call_args.kwargs["query_filter"]
+    assert query_filter.must[0].key == "arxiv_id"
+    assert list(query_filter.must[0].match.any) == ["1002.0002"]
+
+
+def test_no_filter_by_default(patch_deps: None, mock_client: MagicMock) -> None:
+    search("attention", k=3)
+    assert mock_client.query_points.call_args.kwargs["query_filter"] is None

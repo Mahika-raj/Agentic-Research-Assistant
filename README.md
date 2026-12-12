@@ -17,6 +17,7 @@ A research assistant that retrieves relevant papers from a 100-paper arXiv corpu
 | 4 | Multi-agent coordinator / researcher / analyst / writer | ✅ Done |
 | 5 | Eval harness (precision@k, latency, consistency) | ✅ Done |
 | 6 | Streamlit dashboard | ✅ Done |
+| + | Verifier agent (claim-level fact-checking) and topical gold set | ✅ Done |
 
 ---
 
@@ -30,9 +31,11 @@ A research assistant that retrieves relevant papers from a 100-paper arXiv corpu
 - 🔁 **LLM client** — Anthropic SDK wrapper with retries (tenacity, exponential backoff), Pydantic-validated structured outputs with self-correcting retry loop, JSONL tracing
 - 🤖 **Single agent** — Manual tool-use loop over three tools (`search_papers`, `get_paper_metadata`, `get_paper_section`), parallel tool calls answered in one turn, a tool-call budget that forces a final cited answer, JSONL run traces
 - 👥 **Multi-agent pipeline** — Coordinator plans sub-questions (Pydantic-validated) → researchers run concurrently with `asyncio` → analyst extracts findings, agreements, conflicts and gaps → writer produces the cited answer
-- 📏 **Eval harness** — Retrieval precision@k / recall@k / hit@k / MRR / latency p50-p95 with an alpha sweep; agent source recall, citation rate, latency, and run-to-run consistency (answer-embedding cosine + source-set Jaccard)
+- 📏 **Eval harness** — Retrieval precision@k / recall@k / hit@k / MRR / latency p50-p95 with an alpha sweep; agent source recall, citation rate, latency, run-to-run consistency (answer-embedding cosine + source-set Jaccard), faithfulness and unsupported-claim rate from the verifier, and correct / false abstention from an LLM judge
+- 🔎 **Verifier agent** — Splits an answer into atomic claims, gathers evidence from the cited papers only (abstract, top chunks, and the text around every number a claim states), judges each claim in one call with a word-for-word quote, checks in code that each quote really occurs in the evidence, and rewrites unsupported or overreaching claims
+- 🏷️ **Topical gold set** — 70 LLM-drafted questions (64 answerable with labelled relevant papers, 6 the corpus cannot answer) in `evals/datasets/topical_gold.jsonl`
 - 📊 **Dashboard** — Streamlit app to ask questions, explore retrieval scores, inspect traces, compare eval runs, and rate answers (human review)
-- 🧪 **Tests** — 72 offline tests (mocked LLM) covering retry logic, schema validation, hybrid scoring, the agent loop, the multi-agent pipeline, eval metrics, and a dashboard smoke test
+- 🧪 **Tests** — 87 offline tests (mocked LLM) covering retry logic, schema validation, hybrid scoring, the agent loop, the multi-agent pipeline, the verifier, gold-set building, eval metrics, and a dashboard smoke test
 
 ---
 
@@ -124,6 +127,9 @@ uv run python -m src.agents.run "How do recent papers defend against malicious f
 
 # Multi-agent pipeline (coordinator → parallel researchers → analyst → writer)
 uv run python -m src.agents.run --mode multi "Compare recent approaches to video generation" -v
+
+# Fact-check the answer with the verifier agent (prints a per-claim verdict table)
+uv run python -m src.agents.run --verify -v "How do recent papers defend against malicious fine-tuning?"
 ```
 
 Every run is appended to `traces/agent_runs.jsonl`; every LLM call to `traces/llm_calls.jsonl`.
@@ -137,10 +143,17 @@ uv run python -m src.evals.run
 # Retrieval at one alpha, or against your own gold set ({"query": ..., "relevant_ids": [...]} per line)
 uv run python -m src.evals.run retrieval --alpha 0.5 --k 10
 uv run python -m src.evals.run retrieval --dataset my_gold.jsonl
+uv run python -m src.evals.run retrieval --gold evals/datasets/topical_gold.jsonl
 
-# Agent quality, latency and consistency (calls the API: questions × runs agent runs)
-uv run python -m src.evals.run agent --mode single --n-questions 5 --runs 3
+# Build (or rebuild) the topical gold set with the LLM (calls the API)
+uv run python -m src.evals.build_gold --n-topical 70 --n-unanswerable 6
+
+# Agent quality, faithfulness, abstention, latency and consistency (calls the API)
+uv run python -m src.evals.run agent --mode single --gold evals/datasets/topical_gold.jsonl \
+    --n-questions 8 --n-unanswerable 4 --runs 2 --temperature -1 --verify --judge-abstention
 ```
+
+`--temperature -1` uses the API default so repeated runs actually vary; `--verify` runs the verifier on the first run of each answerable question (`--verify-runs` to change).
 
 Reports are saved as JSON in `evals/results/`.
 
@@ -154,7 +167,28 @@ Retrieval baseline (100 known-item queries, k = 5):
 | 0.75 | 0.906 | 0.990 | 0.978 |
 | 1.00 (dense) | 0.856 | 0.970 | 0.956 |
 
-Known-item queries are built from each paper's title or a sentence of its abstract, so they share exact wording with the paper and favour BM25. A hand-labelled topical gold set would test retrieval more realistically.
+Known-item queries are built from each paper's title or a sentence of its abstract, so they share exact wording with the paper and favour BM25. The topical gold set uses questions written without method names:
+
+| alpha | P@5 | Hit@5 | MRR |
+|------:|----:|------:|----:|
+| 0.00 (BM25) | 0.984 | 1.000 | 1.000 |
+| 0.50 | 0.981 | 1.000 | 1.000 |
+| 1.00 (dense) | 0.931 | 1.000 | 0.980 |
+
+Retrieval is close to saturated on this 100-paper corpus; dense-only is consistently worst.
+
+Agent eval (single agent, 8 answerable + 4 unanswerable questions, 2 runs each at default temperature):
+
+| Metric | Result |
+|---|---:|
+| Source recall / citation rate | 1.00 / 1.00 |
+| Correct abstention / false abstention | 1.00 / 0.00 |
+| Faithfulness (claims fully supported) | 0.77 (144 of 188) |
+| Unsupported claims | 1% (2 of 188) |
+| Answer / source consistency | 0.88 / 0.57 |
+| Latency p50 / p95 | 60 s / 93 s |
+
+The remaining 22% of claims are "partially supported": overreach such as a dropped qualifier or an added mechanism, which the verifier's rewrite narrows. The gold set is LLM-labelled and the sample is small, so treat these as indicative.
 
 ### Dashboard
 
@@ -170,7 +204,7 @@ Tabs: **Ask** (single or multi-agent, with tool-call steps), **Retrieval explore
 uv run pytest
 ```
 
-72 tests, all passing, no API key needed.
+87 tests, all passing, no API key needed.
 
 ---
 
@@ -184,6 +218,7 @@ A few choices worth calling out:
 - **JSONL tracing from day one** — Every LLM call and every agent turn writes a line. Makes the future dashboard trivial — it just reads the log files.
 - **Mocked tests for the LLM client** — Tests verify retry behavior, schema validation, and tracing without hitting the API. Fast, deterministic, and free to run.
 - **Manual agent loop over the Messages API** — The loop lives in `src/agents/agent.py` rather than an SDK runner, so every step, tool call and token count is captured in traces and the tool budget can force a final answer.
+- **Verifier as a separate agent** — It sees only the cited papers' text, never the writer's reasoning, and a deterministic n-gram check confirms the judge's quotes exist (tolerant of PDF spacing noise), so it cannot invent support.
 - **Serialized searches, parallel researchers** — The local Qdrant store allows one open client per process, so the search client is cached and searches are guarded by a lock; researchers still run concurrently through the LLM-bound part of their work.
 
 ---
@@ -194,7 +229,10 @@ A few choices worth calling out:
 - [x] **Phase 4** — Coordinator → parallel researchers → analyst → writer pipeline using asyncio
 - [x] **Phase 5** — Eval harness with precision@k, MRR, latency p50/p95, consistency via embedding similarity, plus a Streamlit-based human review UI
 - [x] **Phase 6** — Streamlit dashboard with trace viewer, run comparison, and interactive retrieval explorer
-- [ ] Hand-labelled topical gold set for retrieval evals
+- [x] Topical gold set (LLM-labelled) with unanswerable questions for abstention
+- [x] Verifier agent for claim-level faithfulness
+- [ ] Hand-check the gold set and a sample of verifier verdicts
+- [ ] Grow the corpus to 1,000+ papers with overlapping topics
 - [ ] Push a deployable demo (small VPS or Hugging Face Space)
 
 ---

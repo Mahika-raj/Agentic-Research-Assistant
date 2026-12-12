@@ -8,21 +8,25 @@
 from __future__ import annotations
 
 import argparse
+import random
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.agents.factory import AgentConfig, build_multi_agent, build_single_agent
+from src.agents.factory import AgentConfig, build_multi_agent, build_single_agent, build_verifier
 from src.agents.tools import PaperStore, SearchFn
 from src.evals.agent_eval import AgentRun, EmbedFn, from_multi, from_single, run_agent_eval
 from src.evals.datasets import (
     build_agent_question_set,
     build_known_item_set,
     load_agent_jsonl,
+    load_gold,
     load_retrieval_jsonl,
 )
 from src.evals.retrieval_eval import RetrievalEvalReport, run_alpha_sweep, run_retrieval_eval
+from src.evals.judges import AbstentionJudge
 from src.evals.storage import ResultsStore
+from src.llm.client import LLMClient
 
 
 def _search_fn() -> SearchFn:
@@ -54,12 +58,14 @@ def _print_retrieval(reports: list[RetrievalEvalReport]) -> None:
 
 def cmd_retrieval(args: argparse.Namespace, store: ResultsStore) -> None:
     papers = PaperStore(metadata_path=args.metadata, parsed_dir=args.parsed_dir)
-    examples = (
-        load_retrieval_jsonl(args.dataset)
-        if args.dataset
-        else build_known_item_set(papers, n=args.n_papers, seed=args.seed)
-    )
-    meta = {"k": args.k, "n_examples": len(examples), "dataset": str(args.dataset or "known-item"), "seed": args.seed}
+    if args.gold:
+        examples = [g.as_retrieval() for g in load_gold(args.gold) if g.answerable]
+    elif args.dataset:
+        examples = load_retrieval_jsonl(args.dataset)
+    else:
+        examples = build_known_item_set(papers, n=args.n_papers, seed=args.seed)
+    dataset = str(args.gold or args.dataset or "known-item")
+    meta = {"k": args.k, "n_examples": len(examples), "dataset": dataset, "seed": args.seed}
 
     if args.alpha is None:
         reports = run_alpha_sweep(examples, _search_fn(), alphas=args.alphas, k=args.k)
@@ -75,13 +81,29 @@ def cmd_retrieval(args: argparse.Namespace, store: ResultsStore) -> None:
 def cmd_agent(args: argparse.Namespace, store: ResultsStore) -> None:
     load_dotenv()
     papers = PaperStore(metadata_path=args.metadata, parsed_dir=args.parsed_dir)
-    examples = (
-        load_agent_jsonl(args.dataset)
-        if args.dataset
-        else build_agent_question_set(papers, n=args.n_questions, seed=args.seed)
-    )
+    if args.gold:
+        gold = load_gold(args.gold)
+        rng = random.Random(args.seed)
+        answerable = [g for g in gold if g.answerable]
+        unanswerable = [g for g in gold if not g.answerable]
+        rng.shuffle(answerable)
+        rng.shuffle(unanswerable)
+        examples = [g.as_agent() for g in answerable[: args.n_questions] + unanswerable[: args.n_unanswerable]]
+    elif args.dataset:
+        examples = load_agent_jsonl(args.dataset)
+    else:
+        examples = build_agent_question_set(papers, n=args.n_questions, seed=args.seed)
     config = AgentConfig(
-        model=args.model, metadata_path=args.metadata, parsed_dir=args.parsed_dir
+        model=args.model,
+        temperature=None if args.temperature < 0 else args.temperature,
+        metadata_path=args.metadata,
+        parsed_dir=args.parsed_dir,
+    )
+    verifier = build_verifier(config) if args.verify else None
+    judge = (
+        AbstentionJudge(LLMClient(model=args.model, max_tokens=1024, temperature=0.0))
+        if args.judge_abstention
+        else None
     )
 
     if args.mode == "single":
@@ -102,11 +124,21 @@ def cmd_agent(args: argparse.Namespace, store: ResultsStore) -> None:
         runs_per_question=args.runs,
         embed_fn=None if args.no_consistency else _embed_fn(),
         mode=args.mode,
+        verify_fn=verifier.verify if verifier else None,
+        verify_runs=args.verify_runs,
+        abstain_fn=judge,
     )
     path = store.save(
         "agent",
         report,
-        {"model": args.model, "mode": args.mode, "dataset": str(args.dataset or "known-item"), "seed": args.seed},
+        {
+            "model": args.model,
+            "mode": args.mode,
+            "dataset": str(args.gold or args.dataset or "known-item"),
+            "seed": args.seed,
+            "temperature": config.temperature,
+            "verify": bool(verifier),
+        },
     )
     s = report.overall
     print(
@@ -116,6 +148,13 @@ def cmd_agent(args: argparse.Namespace, store: ResultsStore) -> None:
         f"latency p50={s.latency_p50_s:.1f}s p95={s.latency_p95_s:.1f}s  "
         f"tokens in/out={s.mean_input_tokens:.0f}/{s.mean_output_tokens:.0f}  tool calls={s.mean_tool_calls:.1f}"
     )
+    if s.faithfulness is not None:
+        print(
+            f"faithfulness={s.faithfulness:.3f}  unsupported claim rate={s.unsupported_claim_rate:.3f}  "
+            f"revised={s.revised_rate:.2f}  (verified runs={s.n_verified})"
+        )
+    if s.correct_abstention_rate is not None or s.false_abstention_rate is not None:
+        print(f"correct abstention={s.correct_abstention_rate}  false abstention={s.false_abstention_rate}")
     print(f"\nSaved {path}")
 
 
@@ -133,11 +172,18 @@ def main() -> None:
     r.add_argument("--alphas", type=float, nargs="+", default=[0.0, 0.25, 0.5, 0.75, 1.0])
     r.add_argument("--n-papers", type=int, default=50)
     r.add_argument("--dataset", type=Path, default=None, help="Custom JSONL gold set.")
+    r.add_argument("--gold", type=Path, default=None, help="Topical gold set (build_gold.py output).")
 
     a = sub.add_parser("agent", help="Agent quality, latency and consistency (calls the API).")
     a.add_argument("--mode", choices=["single", "multi"], default="single")
     a.add_argument("--model", default=AgentConfig.model)
-    a.add_argument("--n-questions", type=int, default=5)
+    a.add_argument("--n-questions", type=int, default=5, help="Answerable questions to sample.")
+    a.add_argument("--n-unanswerable", type=int, default=0, help="Unanswerable questions (with --gold).")
+    a.add_argument("--gold", type=Path, default=None, help="Topical gold set (build_gold.py output).")
+    a.add_argument("--temperature", type=float, default=0.0, help="Agent temperature; -1 = API default (1.0).")
+    a.add_argument("--verify", action="store_true", help="Fact-check answers with the verifier agent.")
+    a.add_argument("--verify-runs", type=int, default=1, help="Runs per question to verify.")
+    a.add_argument("--judge-abstention", action="store_true", help="LLM-judge whether answers abstain.")
     a.add_argument("--runs", type=int, default=3, help="Runs per question, for consistency.")
     a.add_argument("--dataset", type=Path, default=None, help="Custom JSONL question set.")
     a.add_argument("--no-consistency", action="store_true", help="Skip answer embedding.")

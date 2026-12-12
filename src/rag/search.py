@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import atexit
 import warnings
 from dataclasses import dataclass, field
 from typing import Any
@@ -39,6 +40,8 @@ def _get_client():
     if _qdrant_client is None:
         from qdrant_client import QdrantClient
         _qdrant_client = QdrantClient(path=QDRANT_PATH)
+        # Close before interpreter teardown, or its __del__ fails noisily at exit.
+        atexit.register(_qdrant_client.close)
     return _qdrant_client
 
 
@@ -84,6 +87,7 @@ def search(
     k: int = 10,
     alpha: float = 0.5,
     rerank: bool = False,
+    arxiv_ids: list[str] | None = None,
 ) -> list[SearchResult]:
     """Hybrid dense + sparse search over indexed paper chunks.
 
@@ -94,6 +98,8 @@ def search(
         rerank: Intended to trigger cross-encoder reranking. Currently a no-op:
             fastembed does not expose a TextCrossEncoder and torch is excluded from
             this project. A UserWarning is emitted and hybrid results are returned.
+        arxiv_ids: If given, only chunks from these papers are considered (used by the
+            verifier to fetch evidence from the papers an answer cites).
 
     Returns:
         Up to *k* SearchResult objects sorted by descending combined score.
@@ -111,9 +117,14 @@ def search(
     # --- Dense retrieval -------------------------------------------------- #
     model = _get_embedding_model()
     query_vector: list[float] = list(model.embed([query]))[0].tolist()
+    query_filter = None
+    if arxiv_ids:
+        from qdrant_client.models import FieldCondition, Filter, MatchAny
+        query_filter = Filter(must=[FieldCondition(key="arxiv_id", match=MatchAny(any=list(arxiv_ids)))])
     dense_hits = client.query_points(
         collection_name=COLLECTION,
         query=query_vector,
+        query_filter=query_filter,
         limit=50,
         with_payload=True,
     ).points  # list[ScoredPoint]
@@ -124,7 +135,12 @@ def search(
 
     assert _bm25_chunks is not None  # set by _build_bm25
     bm25_scores: list[float] = list(_bm25_index.get_scores(query.lower().split()))
-    top_sparse_idx = sorted(range(len(bm25_scores)), key=lambda i: bm25_scores[i], reverse=True)[:50]
+    allowed = set(arxiv_ids) if arxiv_ids else None
+    pool = [
+        i for i in range(len(bm25_scores))
+        if allowed is None or _bm25_chunks[i].get("arxiv_id") in allowed
+    ]
+    top_sparse_idx = sorted(pool, key=lambda i: bm25_scores[i], reverse=True)[:50]
 
     # --- Build candidate pool --------------------------------------------- #
     candidates: dict[str, dict[str, Any]] = {}

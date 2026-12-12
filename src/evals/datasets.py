@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from src.agents.tools import PaperMetadata, PaperStore
 
-QueryKind = Literal["title", "abstract_sentence", "custom"]
+QueryKind = Literal["title", "abstract_sentence", "topical", "custom"]
 
 
 class RetrievalExample(BaseModel):
@@ -30,6 +30,27 @@ class RetrievalExample(BaseModel):
 class AgentExample(BaseModel):
     question: str
     expected_ids: list[str] = Field(default_factory=list)
+    answerable: bool = True  # False = the corpus does not cover it; the agent should say so
+
+
+class GoldItem(BaseModel):
+    """One question of the topical gold set (see src/evals/build_gold.py)."""
+
+    question: str
+    relevant_ids: list[str] = Field(default_factory=list)
+    answerable: bool = True
+    labelled_by: str = "llm"  # "llm" until a person has checked the labels, then "human"
+
+    def as_retrieval(self) -> RetrievalExample:
+        return RetrievalExample(query=self.question, relevant_ids=self.relevant_ids, kind="topical")
+
+    def as_agent(self) -> AgentExample:
+        return AgentExample(question=self.question, expected_ids=self.relevant_ids, answerable=self.answerable)
+
+
+def load_gold(path: Path | str) -> list[GoldItem]:
+    with Path(path).open() as f:
+        return [GoldItem.model_validate_json(line) for line in f if line.strip()]
 
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")

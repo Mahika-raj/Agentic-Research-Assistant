@@ -19,7 +19,12 @@ import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
-from src.agents.factory import AgentConfig, build_multi_agent, build_single_agent  # noqa: E402
+from src.agents.factory import (  # noqa: E402
+    AgentConfig,
+    build_multi_agent,
+    build_single_agent,
+    build_verifier,
+)
 from src.agents.tools import PaperStore  # noqa: E402
 from src.agents.tracing import AGENT_TRACE_FILE, LLM_TRACE_FILE, read_jsonl  # noqa: E402
 from src.evals.storage import HumanReview, ResultsStore, SavedRun  # noqa: E402
@@ -41,6 +46,50 @@ def get_agent(mode: str, model: str, metadata: str, parsed: str, traces: str) ->
         model=model, metadata_path=Path(metadata), parsed_dir=Path(parsed), traces_dir=Path(traces)
     )
     return build_single_agent(config) if mode == "single" else build_multi_agent(config)
+
+
+@st.cache_resource(show_spinner="Loading verifier…")
+def get_verifier(model: str, metadata: str, parsed: str, traces: str) -> Any:
+    config = AgentConfig(
+        model=model, metadata_path=Path(metadata), parsed_dir=Path(parsed), traces_dir=Path(traces)
+    )
+    return build_verifier(config)
+
+
+VERDICT_LABELS = {
+    "supported": "✅ supported",
+    "partially_supported": "🟡 partially supported",
+    "unsupported": "❌ unsupported",
+    "no_citation": "❔ no citation",
+}
+
+
+def show_verification(v: Any) -> None:
+    st.subheader("Verifier")
+    cols = st.columns(4)
+    cols[0].metric("Claims checked", v.n_claims)
+    cols[1].metric("Faithfulness", f"{v.faithfulness:.0%}", help="Share of claims fully supported by the cited papers")
+    cols[2].metric("Not supported", v.count("unsupported") + v.count("no_citation"))
+    cols[3].metric("Answer revised", "yes" if v.revised else "no")
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "verdict": VERDICT_LABELS[c.verdict],
+                    "claim": c.claim,
+                    "cites": ", ".join(c.arxiv_ids),
+                    "evidence quote": c.evidence_quote,
+                    "reason": c.reason,
+                }
+                for c in v.verdicts
+            ]
+        ),
+        hide_index=True,
+        width="stretch",
+    )
+    if v.revised:
+        with st.expander("Original answer (before verification)"):
+            st.markdown(v.original_answer)
 
 
 @st.cache_resource
@@ -113,13 +162,22 @@ with tab_ask:
     mode = st.radio("Mode", ["single", "multi"], horizontal=True,
                     format_func=lambda m: "Single agent" if m == "single" else "Multi-agent pipeline")
     question = st.text_area("Question", placeholder="How do recent papers defend against malicious fine-tuning?")
+    verify = st.checkbox("Fact-check the answer with the verifier agent", value=True)
     if not has_credentials():
         st.info("Set ANTHROPIC_API_KEY in .env to ask questions. The other tabs work without it.")
     if st.button("Ask", type="primary", disabled=not (question.strip() and has_credentials())):
         agent = get_agent(mode, model, metadata_path, parsed_dir, traces_dir)
         with st.spinner("Researching…"):
             result = agent.run(question.strip())
-        st.markdown(result.answer or "_No answer returned._")
+        verification = None
+        if verify and result.answer:
+            with st.spinner("Verifying claims against the cited papers…"):
+                verification = get_verifier(model, metadata_path, parsed_dir, traces_dir).verify(
+                    question.strip(), result.answer
+                )
+        st.markdown((verification.revised_answer if verification else result.answer) or "_No answer returned._")
+        if verification is not None:
+            show_verification(verification)
         st.subheader("Sources")
         show_sources(store, result.sources)
 
@@ -293,12 +351,24 @@ with tab_evals:
         chosen_agent = st.selectbox("Run", agent_runs, format_func=_run_label, key="agent_run")
         rep = chosen_agent.report
         s = rep["overall"]
+        st.caption(f"mode = {rep['mode']} · {s['n_questions']} questions × {rep['runs_per_question']} runs · "
+                   f"temperature = {chosen_agent.meta.get('temperature', 0.0)} · dataset = {chosen_agent.meta.get('dataset')}")
         cols = st.columns(5)
-        cols[0].metric("Source recall", f"{s['source_recall']:.2f}")
-        cols[1].metric("Citation rate", f"{s['citation_rate']:.2f}")
+        cols[0].metric("Source recall", f"{s['source_recall']:.2f}", help="Answerable questions where the agent found an expected paper")
+        cols[1].metric("Citation rate", f"{s['citation_rate']:.2f}", help="Answerable questions where the answer cites an expected paper")
         cols[2].metric("Answer consistency", f"{s['answer_consistency']:.2f}")
         cols[3].metric("Latency p50 / p95", f"{s['latency_p50_s']:.1f}s / {s['latency_p95_s']:.1f}s")
         cols[4].metric("Errors", f"{s['n_errors']} / {s['n_runs']}")
+        if s.get("faithfulness") is not None or s.get("correct_abstention_rate") is not None:
+            cols = st.columns(5)
+            if s.get("faithfulness") is not None:
+                cols[0].metric("Faithfulness", f"{s['faithfulness']:.2f}", help="Share of claims fully supported by the cited papers")
+                cols[1].metric("Unsupported claims", f"{s['unsupported_claim_rate']:.1%}")
+                cols[2].metric("Answers revised", f"{s['revised_rate']:.0%}", help=f"{s['n_verified']} verified runs")
+            if s.get("correct_abstention_rate") is not None:
+                cols[3].metric("Correct abstention", f"{s['correct_abstention_rate']:.0%}", help="Unanswerable questions where the agent said so")
+            if s.get("false_abstention_rate") is not None:
+                cols[4].metric("False abstention", f"{s['false_abstention_rate']:.0%}", help="Answerable questions where it wrongly gave up")
         st.dataframe(
             pd.DataFrame(
                 [
@@ -307,6 +377,9 @@ with tab_evals:
                         "expected": ", ".join(q["expected_ids"]),
                         "source recall": q["source_recall"],
                         "citation rate": q["citation_rate"],
+                        "answerable": q.get("answerable", True),
+                        "faithfulness": q.get("faithfulness"),
+                        "abstention rate": q.get("abstention_rate"),
                         "answer consistency": q["answer_consistency"],
                         "source consistency": q["source_consistency"],
                         "mean latency (s)": q["latency_mean_s"],
