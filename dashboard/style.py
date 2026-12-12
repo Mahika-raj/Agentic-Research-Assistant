@@ -129,9 +129,18 @@ h1.mr-title {{
 /* short intro under each tab */
 .mr-intro {{ font-size: 13.5px; line-height: 1.7; color: rgba(255,255,255,.62); max-width: 76ch; margin: 4px 0 18px; }}
 
-/* tabs: small uppercase mono labels */
-[data-baseweb="tab-list"] {{ gap: 26px; }}
-[data-baseweb="tab"] p {{ font-size: 13px !important; letter-spacing: .04em; }}
+/* tabs: spaced like the site's nav links, muted until hovered or selected */
+[data-testid="stTabs"] [role="tablist"] {{
+  gap: clamp(18px, 3.2vw, 36px); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 8px;
+}}
+[data-testid="stTab"] {{ padding: 12px 2px 14px !important; }}
+[data-testid="stTab"] p {{
+  font-size: 15px !important; letter-spacing: .04em; color: rgba(255,255,255,.6);
+  transition: color .25s ease;
+}}
+[data-testid="stTab"]:hover p {{ color: #fff; }}
+[data-testid="stTab"][aria-selected="true"] p {{ color: #fff; font-weight: 500; }}
 
 /* headings */
 h2, h3 {{ font-weight: 600 !important; letter-spacing: -.01em; }}
@@ -152,9 +161,16 @@ h3 {{ font-size: 18px !important; margin-top: 18px !important; }}
 /* expanders */
 [data-testid="stExpander"] details {{ background: rgba(255,255,255,.025); border-radius: 12px; }}
 
-/* primary buttons: dark text on the accent, like the site's primary button */
-[data-testid="stBaseButton-primary"] {{ color: #17111d !important; font-weight: 600; }}
-[data-testid="stBaseButton-primary"] p {{ color: #17111d !important; }}
+/* primary buttons: dark text on the accent, like the site's primary button. Disabled stays
+   visible as an outline, so the button never disappears into the page. */
+[data-testid="stBaseButton-primary"] {{ min-width: 120px; padding: 10px 26px !important; font-weight: 600; }}
+[data-testid="stBaseButton-primary"]:not(:disabled) {{ background: var(--accent) !important; border-color: var(--accent) !important; }}
+[data-testid="stBaseButton-primary"]:not(:disabled) p {{ color: #17111d !important; font-weight: 600; }}
+[data-testid="stBaseButton-primary"]:not(:disabled):hover {{ background: #d5a2f5 !important; }}
+[data-testid="stBaseButton-primary"]:disabled {{
+  background: transparent !important; border: 1px solid rgba(var(--accent-rgb), .4) !important; cursor: not-allowed;
+}}
+[data-testid="stBaseButton-primary"]:disabled p {{ color: rgba(255,255,255,.55) !important; }}
 
 .mr-foot {{
   margin-top: 72px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.08);
@@ -168,9 +184,10 @@ a:focus-visible, button:focus-visible {{ outline: 2px solid var(--accent); outli
 @media (max-width: 640px) {{
   .mr-top {{ margin-bottom: 40px; }}
   .mr-nav {{ gap: 16px; }}
+  [data-testid="stTab"] p {{ font-size: 13.5px !important; }}
 }}
 @media (prefers-reduced-motion: reduce) {{
-  .mr-nav a, .mr-nav a::after, .mr-btn, .mr-btn .arrow, [data-testid="stMetric"] {{ transition: none; }}
+  .mr-nav a, .mr-nav a::after, .mr-btn, .mr-btn .arrow, [data-testid="stMetric"], [data-testid="stTab"] p {{ transition: none; }}
   .mr-btn:hover {{ transform: none; }}
 }}
 </style>

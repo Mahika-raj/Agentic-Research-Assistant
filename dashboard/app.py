@@ -202,7 +202,7 @@ results = ResultsStore(results_dir)
 st.html(page_css())
 st.markdown(header_html(model, verifier_model), unsafe_allow_html=True)
 tab_ask, tab_search, tab_traces, tab_evals, tab_review = st.tabs(
-    ["Ask", "Retrieval", "Traces", "Evals", "Human review"]
+    ["Ask", "Retrieval", "Traces", "Evals", "Review"]
 )
 
 # ---------------------------------------------------------------------------
