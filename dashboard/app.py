@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import hmac
 import os
 import sys
 from pathlib import Path
@@ -49,9 +50,9 @@ def get_agent(mode: str, model: str, metadata: str, parsed: str, traces: str) ->
 
 
 @st.cache_resource(show_spinner="Loading verifier…")
-def get_verifier(model: str, metadata: str, parsed: str, traces: str) -> Any:
+def get_verifier(verifier_model: str, metadata: str, parsed: str, traces: str) -> Any:
     config = AgentConfig(
-        model=model, metadata_path=Path(metadata), parsed_dir=Path(parsed), traces_dir=Path(traces)
+        verifier_model=verifier_model, metadata_path=Path(metadata), parsed_dir=Path(parsed), traces_dir=Path(traces)
     )
     return build_verifier(config)
 
@@ -107,6 +108,26 @@ def has_credentials() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
+def demo_password() -> str:
+    """Set APP_PASSWORD (a hosting secret) to run as a hosted demo: settings are fixed and
+    asking, which spends API credit, needs the password. Unset locally."""
+    return os.environ.get("APP_PASSWORD", "")
+
+
+def ask_unlocked(password: str) -> bool:
+    if not password or st.session_state.get("ask_unlocked"):
+        return True
+    entered = st.text_input("Demo password", type="password", key="ask_password")
+    if entered and hmac.compare_digest(entered.encode(), password.encode()):
+        st.session_state["ask_unlocked"] = True
+        return True
+    if entered:
+        st.error("Wrong password.")
+    else:
+        st.caption("Asking calls a paid API, so it needs the demo password. The other tabs are open to everyone.")
+    return False
+
+
 def title_of(store: PaperStore, arxiv_id: str) -> str:
     meta = store.get_metadata(arxiv_id)
     return meta.title if meta else ""
@@ -138,13 +159,33 @@ def show_steps(steps: list[dict[str, Any]]) -> None:
 # Sidebar — all paths are configured here and passed down
 # ---------------------------------------------------------------------------
 
+DEFAULT_SETTINGS = {
+    "model": AgentConfig.model,
+    "verifier_model": AgentConfig.verifier_model,
+    "metadata_path": "data/raw/metadata.jsonl",
+    "parsed_dir": "data/parsed",
+    "traces_dir": "traces",
+    "results_dir": "evals/results",
+}
+password = demo_password()
+
 with st.sidebar:
     st.header("Settings")
-    model = st.text_input("Model", AgentConfig.model, key="model")
-    metadata_path = st.text_input("Metadata file", "data/raw/metadata.jsonl", key="metadata_path")
-    parsed_dir = st.text_input("Parsed papers dir", "data/parsed", key="parsed_dir")
-    traces_dir = st.text_input("Traces dir", "traces", key="traces_dir")
-    results_dir = st.text_input("Eval results dir", "evals/results", key="results_dir")
+    if password:
+        # Hosted demo: visitors cannot pick a pricier model or point the app at other files.
+        model, verifier_model, metadata_path, parsed_dir = (
+            DEFAULT_SETTINGS[k] for k in ("model", "verifier_model", "metadata_path", "parsed_dir")
+        )
+        # A committed snapshot of real runs, so the Traces and Evals tabs are populated.
+        traces_dir, results_dir = "demo/traces", "demo/results"
+        st.caption(f"Hosted demo · 100 arXiv cs.LG papers  \nWriter: `{model}`  \nChecker: `{verifier_model}`")
+    else:
+        model = st.text_input("Writer model", DEFAULT_SETTINGS["model"], key="model")
+        verifier_model = st.text_input("Checker model", DEFAULT_SETTINGS["verifier_model"], key="verifier_model")
+        metadata_path = st.text_input("Metadata file", DEFAULT_SETTINGS["metadata_path"], key="metadata_path")
+        parsed_dir = st.text_input("Parsed papers dir", DEFAULT_SETTINGS["parsed_dir"], key="parsed_dir")
+        traces_dir = st.text_input("Traces dir", DEFAULT_SETTINGS["traces_dir"], key="traces_dir")
+        results_dir = st.text_input("Eval results dir", DEFAULT_SETTINGS["results_dir"], key="results_dir")
 
 store = get_store(metadata_path, parsed_dir)
 results = ResultsStore(results_dir)
@@ -165,14 +206,15 @@ with tab_ask:
     verify = st.checkbox("Fact-check the answer with the verifier agent", value=True)
     if not has_credentials():
         st.info("Set ANTHROPIC_API_KEY in .env to ask questions. The other tabs work without it.")
-    if st.button("Ask", type="primary", disabled=not (question.strip() and has_credentials())):
+    unlocked = ask_unlocked(password)
+    if st.button("Ask", type="primary", disabled=not (question.strip() and has_credentials() and unlocked)):
         agent = get_agent(mode, model, metadata_path, parsed_dir, traces_dir)
         with st.spinner("Researching…"):
             result = agent.run(question.strip())
         verification = None
         if verify and result.answer:
             with st.spinner("Verifying claims against the cited papers…"):
-                verification = get_verifier(model, metadata_path, parsed_dir, traces_dir).verify(
+                verification = get_verifier(verifier_model, metadata_path, parsed_dir, traces_dir).verify(
                     question.strip(), result.answer
                 )
         st.markdown((verification.revised_answer if verification else result.answer) or "_No answer returned._")
@@ -248,6 +290,10 @@ with tab_traces:
     runs = read_jsonl(Path(traces_dir) / AGENT_TRACE_FILE)
     calls = read_jsonl(Path(traces_dir) / LLM_TRACE_FILE)
 
+    # Verifier fact-checks are logged next to the run they checked, under the same run_id.
+    checks = {r["run_id"]: r["result"] for r in runs if r["kind"] == "verification"}
+    runs = [r for r in runs if r["kind"] in ("single", "multi")]
+
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Agent runs", len(runs))
     m2.metric("LLM calls", len(calls))
@@ -282,6 +328,15 @@ with tab_traces:
         st.markdown(f"**Q:** {run['question']}")
         st.markdown(run["answer"])
         show_sources(store, run["sources"])
+        if chosen in checks:
+            with st.expander("Verifier fact-check"):
+                st.dataframe(
+                    pd.DataFrame(
+                        [{"verdict": VERDICT_LABELS.get(v["verdict"], v["verdict"]), "claim": v["claim"],
+                          "reason": v["reason"]} for v in checks[chosen]["verdicts"]]
+                    ),
+                    hide_index=True, width="stretch",
+                )
         if "steps" in run:
             show_steps(run["steps"])
         else:
@@ -353,6 +408,8 @@ with tab_evals:
         s = rep["overall"]
         st.caption(f"mode = {rep['mode']} · {s['n_questions']} questions × {rep['runs_per_question']} runs · "
                    f"temperature = {chosen_agent.meta.get('temperature', 0.0)} · dataset = {chosen_agent.meta.get('dataset')}")
+        if chosen_agent.meta.get("note"):
+            st.caption(f"ℹ️ {chosen_agent.meta['note']}")
         cols = st.columns(5)
         cols[0].metric("Source recall", f"{s['source_recall']:.2f}", help="Answerable questions where the agent found an expected paper")
         cols[1].metric("Citation rate", f"{s['citation_rate']:.2f}", help="Answerable questions where the answer cites an expected paper")

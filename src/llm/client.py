@@ -21,6 +21,15 @@ def _strip_code_fence(text: str) -> str:
     return stripped.strip()
 
 
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+def response_text(response: Any) -> str:
+    """Join the text blocks of a response. Models with thinking on (e.g. Claude Opus 5.5)
+    put thinking blocks first, so the answer is not always ``content[0]``."""
+    return "".join(b.text for b in response.content if b.type == "text")
+
+
 class LLMClient:
     def __init__(
         self,
@@ -29,11 +38,19 @@ class LLMClient:
         temperature: float | None = 0.0,
         traces_dir: Path | str = Path("traces"),
         retry_wait: Any = None,
+        effort: str | None = None,
+        fallbacks: bool = False,
     ) -> None:
+        """``temperature=None`` omits it (required on models such as Claude Opus 5.5, which
+        reject sampling parameters). ``effort`` sets ``output_config.effort``. ``fallbacks``
+        opts into server-side refusal fallbacks: if the model declines, the API re-runs the
+        request on a fallback model within the same call (the trace logs who answered)."""
         self._client = anthropic.Anthropic()
         self.model = model
         self.max_tokens = max_tokens
         self.temperature = temperature
+        self.effort = effort
+        self.fallbacks = fallbacks
         self._traces_dir = Path(traces_dir)
         self._traces_dir.mkdir(exist_ok=True, parents=True)
         self._retry_wait = retry_wait if retry_wait is not None else wait_exponential(
@@ -70,6 +87,8 @@ class LLMClient:
             kwargs["tools"] = tools
         if tool_choice:
             kwargs["tool_choice"] = tool_choice
+        if self.effort:
+            kwargs["output_config"] = {"effort": self.effort}
 
         for attempt in Retrying(
             retry=retry_if_exception_type((anthropic.APIError, anthropic.RateLimitError)),
@@ -78,6 +97,11 @@ class LLMClient:
             reraise=True,
         ):
             with attempt:
+                if self.fallbacks:
+                    # The installed SDK has no typed `fallbacks` argument, so it goes in the body.
+                    return self._client.beta.messages.create(  # type: ignore[return-value]
+                        **kwargs, betas=[FALLBACK_BETA], extra_body={"fallbacks": "default"}
+                    )
                 return self._client.messages.create(**kwargs)  # type: ignore[return-value]
 
         raise RuntimeError("unreachable")  # satisfies type checker; reraise=True ensures exception propagation
@@ -143,7 +167,9 @@ class LLMClient:
             tool_block = next(b for b in response.content if b.type == "tool_use")
             return {"type": "tool_use", "name": tool_block.name, "input": tool_block.input}
 
-        text: str = response.content[0].text
+        if response.stop_reason == "refusal":
+            raise RuntimeError(f"{response.model} declined the request (stop_reason=refusal)")
+        text = response_text(response)
 
         if response_model is None:
             return text
@@ -179,6 +205,6 @@ class LLMClient:
                     },
                     latency=latency,
                 )
-                text = response.content[0].text
+                text = response_text(response)
 
         raise RuntimeError("unreachable")

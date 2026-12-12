@@ -1,12 +1,12 @@
 .venv/
 __pycache__/
 .env
-data/raw/
-data/parsed/
+data/raw/*
+!data/raw/metadata.jsonl
 *.pyc
 traces/
 evals/results/
-.qdrant/
+.qdrant/.lock
 .streamlit/
 .DS_Store
 **/.DS_Store

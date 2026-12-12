@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from src.agents.agent import ResearchAgent
 from src.agents.multi_agent import MultiAgentOrchestrator
@@ -15,7 +16,9 @@ from src.llm.client import LLMClient
 
 @dataclass
 class AgentConfig:
-    model: str = "claude-sonnet-4-6"
+    model: str = "claude-sonnet-4-6"  # the writer: single agent and every multi-agent role
+    # The checker runs on a different, stronger model so it does not share the writer's blind spots.
+    verifier_model: str = "claude-opus-5-5"
     max_tokens: int = 4096
     temperature: float | None = 0.0  # None = API default (1.0); used to measure run-to-run variation
     max_iterations: int = 8
@@ -56,16 +59,32 @@ def build_llm(config: AgentConfig) -> LLMClient:
     )
 
 
+# Models that still accept sampling parameters; newer models (Claude Opus 5.5, Sonnet 5.5,
+# Fable 5.x, ...) reject `temperature` and always think, so they need room for thinking tokens.
+SAMPLING_MODELS = {"claude-sonnet-4-6", "claude-opus-4-6", "claude-haiku-4-5"}
+# Models whose code should opt into server-side refusal fallbacks.
+FALLBACK_MODELS = {"claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-fable-5-2"}
+
+
+def verifier_llm_settings(model: str) -> dict[str, Any]:
+    if model in SAMPLING_MODELS:
+        # Temperature 0 keeps verdicts repeatable even when the agents run hotter.
+        return {"model": model, "max_tokens": 8192, "temperature": 0.0}
+    return {
+        "model": model,
+        "max_tokens": 16000,  # thinking counts toward max_tokens
+        "temperature": None,
+        "effort": "medium",
+        "fallbacks": model in FALLBACK_MODELS,
+    }
+
+
 def build_verifier(
     config: AgentConfig,
     llm: LLMClient | None = None,
     search_fn: SearchFn | None = None,
 ) -> Verifier:
-    # The verifier judges at temperature 0 so verdicts are repeatable even when the
-    # agents run at a higher temperature.
-    judge_llm = llm or LLMClient(
-        model=config.model, max_tokens=8192, temperature=0.0, traces_dir=config.traces_dir
-    )
+    judge_llm = llm or LLMClient(traces_dir=config.traces_dir, **verifier_llm_settings(config.verifier_model))
     return Verifier(
         llm=judge_llm,
         search_fn=search_fn or _default_search(),

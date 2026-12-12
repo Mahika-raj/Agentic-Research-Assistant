@@ -48,3 +48,20 @@ def test_dashboard_renders_without_api_key(app: AppTest) -> None:
     # Traces tab picked up the LLM call; evals tab rendered the sweep table.
     assert any(m.label == "LLM calls" and m.value == "1" for m in app.metric)
     assert len(app.dataframe) >= 1
+
+
+def test_hosted_demo_locks_settings_and_gates_ask(app: AppTest, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setenv("APP_PASSWORD", "s3cret")
+    app.run()
+    assert not app.exception
+    # No editable model or path fields; the Ask tab shows a password box instead.
+    labels = [t.label for t in app.text_input]
+    assert not {"Writer model", "Checker model", "Metadata file"} & set(labels)
+    pw = labels.index("Demo password")
+    app.text_area[0].input("What is in the corpus?").run()
+    assert app.button[0].disabled
+    app.text_input[pw].input("wrong").run()
+    assert app.button[0].disabled and app.error
+    app.text_input[pw].input("s3cret").run()
+    assert not app.button[0].disabled

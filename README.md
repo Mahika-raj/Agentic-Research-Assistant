@@ -32,7 +32,7 @@ A research assistant that retrieves relevant papers from a 100-paper arXiv corpu
 - 🤖 **Single agent** — Manual tool-use loop over three tools (`search_papers`, `get_paper_metadata`, `get_paper_section`), parallel tool calls answered in one turn, a tool-call budget that forces a final cited answer, JSONL run traces
 - 👥 **Multi-agent pipeline** — Coordinator plans sub-questions (Pydantic-validated) → researchers run concurrently with `asyncio` → analyst extracts findings, agreements, conflicts and gaps → writer produces the cited answer
 - 📏 **Eval harness** — Retrieval precision@k / recall@k / hit@k / MRR / latency p50-p95 with an alpha sweep; agent source recall, citation rate, latency, run-to-run consistency (answer-embedding cosine + source-set Jaccard), faithfulness and unsupported-claim rate from the verifier, and correct / false abstention from an LLM judge
-- 🔎 **Verifier agent** — Splits an answer into atomic claims, gathers evidence from the cited papers only (abstract, top chunks, and the text around every number a claim states), judges each claim in one call with a word-for-word quote, checks in code that each quote really occurs in the evidence, and rewrites unsupported or overreaching claims
+- 🔎 **Verifier agent** — Runs on a different, stronger model than the writer (Claude Opus 5.5 checking Claude Sonnet 4.6) so it doesn't share the writer's blind spots. Splits an answer into atomic claims, gathers evidence from the cited papers only (abstract, top chunks, and the text around every number a claim states), judges each claim in one call with a word-for-word quote, checks in code that each quote really occurs in the evidence, and rewrites unsupported or overreaching claims
 - 🏷️ **Topical gold set** — 70 LLM-drafted questions (64 answerable with labelled relevant papers, 6 the corpus cannot answer) in `evals/datasets/topical_gold.jsonl`
 - 📊 **Dashboard** — Streamlit app to ask questions, explore retrieval scores, inspect traces, compare eval runs, and rate answers (human review)
 - 🧪 **Tests** — 87 offline tests (mocked LLM) covering retry logic, schema validation, hybrid scoring, the agent loop, the multi-agent pipeline, the verifier, gold-set building, eval metrics, and a dashboard smoke test
@@ -44,7 +44,7 @@ A research assistant that retrieves relevant papers from a 100-paper arXiv corpu
 | Layer | Tool |
 |-------|------|
 | Language | Python 3.11+ |
-| LLM | Anthropic Claude (Sonnet 4.6) |
+| LLM | Anthropic Claude: Sonnet 4.6 writes the answers, Opus 5.5 checks them |
 | Package manager | [`uv`](https://docs.astral.sh/uv/) |
 | Vector store | [Qdrant](https://qdrant.tech) (local, on-disk) |
 | Embeddings | [fastembed](https://qdrant.github.io/fastembed/) (ONNX runtime, `all-MiniLM-L6-v2`) |
@@ -130,6 +130,9 @@ uv run python -m src.agents.run --mode multi "Compare recent approaches to video
 
 # Fact-check the answer with the verifier agent (prints a per-claim verdict table)
 uv run python -m src.agents.run --verify -v "How do recent papers defend against malicious fine-tuning?"
+
+# Writer and checker models are set separately
+uv run python -m src.agents.run --verify --model claude-sonnet-4-6 --verifier-model claude-opus-5-5 "..."
 ```
 
 Every run is appended to `traces/agent_runs.jsonl`; every LLM call to `traces/llm_calls.jsonl`.
@@ -218,7 +221,7 @@ A few choices worth calling out:
 - **JSONL tracing from day one** — Every LLM call and every agent turn writes a line. Makes the future dashboard trivial — it just reads the log files.
 - **Mocked tests for the LLM client** — Tests verify retry behavior, schema validation, and tracing without hitting the API. Fast, deterministic, and free to run.
 - **Manual agent loop over the Messages API** — The loop lives in `src/agents/agent.py` rather than an SDK runner, so every step, tool call and token count is captured in traces and the tool budget can force a final answer.
-- **Verifier as a separate agent** — It sees only the cited papers' text, never the writer's reasoning, and a deterministic n-gram check confirms the judge's quotes exist (tolerant of PDF spacing noise), so it cannot invent support.
+- **Verifier as a separate agent on a separate model** — The writer (Sonnet 4.6) and checker (Opus 5.5) are different models, so a mistake the writer is prone to is less likely to be waved through by a judge with the same tendencies. The checker sees only the cited papers' text, never the writer's reasoning, and a deterministic n-gram check confirms the judge's quotes exist (tolerant of PDF spacing noise), so it cannot invent support.
 - **Serialized searches, parallel researchers** — The local Qdrant store allows one open client per process, so the search client is cached and searches are guarded by a lock; researchers still run concurrently through the LLM-bound part of their work.
 
 ---

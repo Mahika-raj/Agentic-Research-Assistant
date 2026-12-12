@@ -36,7 +36,8 @@ def main() -> None:
     parser.add_argument("question")
     parser.add_argument("--mode", choices=["single", "multi"], default="single")
     parser.add_argument("--verify", action="store_true", help="Fact-check the answer against cited papers.")
-    parser.add_argument("--model", default=AgentConfig.model)
+    parser.add_argument("--model", default=AgentConfig.model, help="Writer model (the agents).")
+    parser.add_argument("--verifier-model", default=AgentConfig.verifier_model, help="Checker model (the verifier).")
     parser.add_argument("--temperature", type=float, default=AgentConfig.temperature)
     parser.add_argument("--max-iterations", type=int, default=AgentConfig.max_iterations)
     parser.add_argument("--alpha", type=float, default=AgentConfig.alpha)
@@ -46,6 +47,7 @@ def main() -> None:
     load_dotenv()
     config = AgentConfig(
         model=args.model,
+        verifier_model=args.verifier_model,
         temperature=args.temperature,
         max_iterations=args.max_iterations,
         alpha=args.alpha,

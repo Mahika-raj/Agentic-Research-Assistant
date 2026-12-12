@@ -1,0 +1,1945 @@
+{
+  "kind": "retrieval",
+  "created_at": "2026-12-12T12:47:38.678814+00:00",
+  "meta": {
+    "k": 5,
+    "n_examples": 100,
+    "dataset": "known-item",
+    "seed": 0
+  },
+  "report": {
+    "k": 5,
+    "alpha": 0.5,
+    "overall": {
+      "n": 100,
+      "precision_at_k": 0.934,
+      "recall_at_k": 1.0,
+      "hit_at_k": 1.0,
+      "mrr": 0.9933333333333333,
+      "latency_p50_s": 0.02012,
+      "latency_p95_s": 0.044694
+    },
+    "by_kind": {
+      "abstract_sentence": {
+        "n": 50,
+        "precision_at_k": 0.9079999999999999,
+        "recall_at_k": 1.0,
+        "hit_at_k": 1.0,
+        "mrr": 0.9866666666666667,
+        "latency_p50_s": 0.028569999999999998,
+        "latency_p95_s": 0.0478345
+      },
+      "title": {
+        "n": 50,
+        "precision_at_k": 0.96,
+        "recall_at_k": 1.0,
+        "hit_at_k": 1.0,
+        "mrr": 1.0,
+        "latency_p50_s": 0.01581,
+        "latency_p95_s": 0.022616999999999998
+      }
+    },
+    "examples": [
+      {
+        "query": "Composable Crystals: Controllable Materials Discovery via Concept Learning",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14769"
+        ],
+        "retrieved_ids": [
+          "2605.14769",
+          "2605.14769",
+          "2605.14769",
+          "2605.14769",
+          "2605.14917"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01441
+      },
+      {
+        "query": "By recombining such concepts, our framework enables controllable exploration of novel crystals beyond the training distribution, rather than relying solely on unconstrained random sampling.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14769"
+        ],
+        "retrieved_ids": [
+          "2605.14769",
+          "2605.14769",
+          "2605.14769",
+          "2605.14769",
+          "2605.14759"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0287
+      },
+      {
+        "query": "AQKA: Active Quantum Kernel Acquisition Under a Shot Budget",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14672"
+        ],
+        "retrieved_ids": [
+          "2605.14672",
+          "2605.14672",
+          "2605.14672",
+          "2605.14672",
+          "2605.14672"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01372
+      },
+      {
+        "query": "Our method, \\emph{AQKA}, dominates the budget-limited regime ($B \\lesssim 16 n_{\\mathrm{pairs}}$) on sparse-sensitivity KRR, with the gap \\emph{growing} from $+8$ to $+25$ pts over uniform as $N$ scales $225{\\to}1000$ and reaching $+26$--$32$ pts on an \\texttt{ibm\\_pittsburgh} (156-qubit Heron) hardware kernel; Nystr\u00f6m-QKE wins at saturating budgets on planted-sparse via low-rank reconstruction; ShoFaR is competitive only at extreme low budgets.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14672"
+        ],
+        "retrieved_ids": [
+          "2605.14672",
+          "2605.14672",
+          "2605.14672",
+          "2605.14672",
+          "2605.14672"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.05919
+      },
+      {
+        "query": "The Rate-Distortion-Polysemanticity Tradeoff in SAEs",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14694"
+        ],
+        "retrieved_ids": [
+          "2605.14694",
+          "2605.14694",
+          "2605.14694",
+          "2605.14694",
+          "2605.14694"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01187
+      },
+      {
+        "query": "Assuming a generative model behind the input observations, we further demonstrate that the degree of polysemanticity of optimal SAEs is determined by the training data distribution, especially by the probability of features to co-occur.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14694"
+        ],
+        "retrieved_ids": [
+          "2605.14694",
+          "2605.14694",
+          "2605.14694",
+          "2605.14694",
+          "2605.14694"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03693
+      },
+      {
+        "query": "Scalable Solution of the Stochastic Multi-path Traveling Salesman Problem via Neural Networks",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14662"
+        ],
+        "retrieved_ids": [
+          "2605.14662",
+          "2605.14662",
+          "2605.14662",
+          "2605.14662",
+          "2605.14662"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01815
+      },
+      {
+        "query": "In the first stage, a predefined route specifying the sequence of locations to be visited is determined, while taking into consideration a second-stage recourse problem that selects the optimal path from the feasible set of alternative paths for each pair of locations, once real-time traffic conditions are realized.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14662"
+        ],
+        "retrieved_ids": [
+          "2605.14662",
+          "2605.14662",
+          "2605.14662",
+          "2605.14662",
+          "2605.14662"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.04828
+      },
+      {
+        "query": "Critic-Driven Voronoi-Quantization for Distilling Deep RL Policies to Explainable Models",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14897"
+        ],
+        "retrieved_ids": [
+          "2605.14897",
+          "2605.14897",
+          "2605.14897",
+          "2605.14897",
+          "2605.14897"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01549
+      },
+      {
+        "query": "By exploiting the critic value network of the original policy, we iteratively introduce new subpolicies in regions with insufficient value, standing in for a measure of policy complexity.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14897"
+        ],
+        "retrieved_ids": [
+          "2605.14897",
+          "2605.14897",
+          "2605.14897",
+          "2605.14897",
+          "2605.14982"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03029
+      },
+      {
+        "query": "AnchorRoute: Human Motion Synthesis with Interval-Routed Sparse Contro",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14716"
+        ],
+        "retrieved_ids": [
+          "2605.14716",
+          "2605.14716",
+          "2605.14716",
+          "2605.14716",
+          "2605.14716"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0133
+      },
+      {
+        "query": "RouteSolver then refines the motion by projecting soft-token updates onto anchor-defined piecewise-affine interval bases.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14716"
+        ],
+        "retrieved_ids": [
+          "2605.14716",
+          "2605.14716",
+          "2605.14716",
+          "2605.14716",
+          "2605.14716"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01874
+      },
+      {
+        "query": "Deep Image Segmentation via Discriminant Feature Learning",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14609"
+        ],
+        "retrieved_ids": [
+          "2605.14609",
+          "2605.14609",
+          "2605.14609",
+          "2605.14609",
+          "2605.14609"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01228
+      },
+      {
+        "query": "DDA explicitly maximizes between-class variance while minimizing within-class one, promoting compact and separable feature distributions without increasing inference cost.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14609"
+        ],
+        "retrieved_ids": [
+          "2605.14609",
+          "2605.14609",
+          "2605.14609",
+          "2605.14609",
+          "2605.14609"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02249
+      },
+      {
+        "query": "MeMo: Memory as a Model",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15156"
+        ],
+        "retrieved_ids": [
+          "2605.15156",
+          "2605.15156",
+          "2605.15156",
+          "2605.15156",
+          "2605.15156"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01064
+      },
+      {
+        "query": "Compared to existing methods, MeMo offers several advantages: (a) it captures complex cross-document relationships, (b) it is robust to retrieval noise, (c) it avoids catastrophic forgetting in the LLM, (d) it does not require access to the LLM's weights or output logits, enabling plug-and-play integration with both open and proprietary closed-source LLMs, and (e) its retrieval cost is independent of corpus size at inference time.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15156"
+        ],
+        "retrieved_ids": [
+          "2605.15156",
+          "2605.15156",
+          "2605.15156",
+          "2605.15156",
+          "2605.15156"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.05857
+      },
+      {
+        "query": "Text Knows What, Tables Know When: Clinical Timeline Reconstruction via Retrieval-Augmented Multimodal Alignment",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15168"
+        ],
+        "retrieved_ids": [
+          "2605.15168",
+          "2605.15168",
+          "2605.15168",
+          "2605.15168",
+          "2605.15168"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01768
+      },
+      {
+        "query": "Our approach formulates timeline reconstruction as a graph-based multistep process: it first extracts central anchor events from narratives to build an initial temporal scaffold, places non-central events relative to this backbone, and then calibrates the timeline using retrieved structured EHR rows as external temporal evidence.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15168"
+        ],
+        "retrieved_ids": [
+          "2605.15168",
+          "2605.15168",
+          "2605.15168",
+          "2605.15168",
+          "2605.15168"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0446
+      },
+      {
+        "query": "A Hardware-Aware, Per-Layer Methodology for Post-Training Quantization of Large Language Models",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14929"
+        ],
+        "retrieved_ids": [
+          "2605.14929",
+          "2605.14929",
+          "2605.15152",
+          "2605.14841",
+          "2605.15138"
+        ],
+        "precision": 0.4,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01656
+      },
+      {
+        "query": "A new hardware-efficient LUT output format (HIF) is proposed to improve performance, energy, and cost.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14929"
+        ],
+        "retrieved_ids": [
+          "2605.14929",
+          "2605.14929",
+          "2605.14929",
+          "2605.14844",
+          "2605.14929"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02003
+      },
+      {
+        "query": "TAPIOCA: Why Task- Aware Pruning Improves OOD model Capability",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14738"
+        ],
+        "retrieved_ids": [
+          "2605.14738",
+          "2605.14738",
+          "2605.14738",
+          "2605.14738",
+          "2605.14738"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01417
+      },
+      {
+        "query": "OOD inputs can introduce a distorted version of the task-adapted geometry.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14738"
+        ],
+        "retrieved_ids": [
+          "2605.14738",
+          "2605.14738",
+          "2605.14738",
+          "2605.14738",
+          "2605.14738"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01782
+      },
+      {
+        "query": "Second-Order Actor-Critic Methods for Discounted MDPs via Policy Hessian Decomposition",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14982"
+        ],
+        "retrieved_ids": [
+          "2605.14982",
+          "2605.14982",
+          "2605.14982",
+          "2605.14982",
+          "2605.14982"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01804
+      },
+      {
+        "query": "A stable approximation requires treating the action-value function as locally constant with respect to policy parameters, which does not generally hold in policy gradient methods.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14982"
+        ],
+        "retrieved_ids": [
+          "2605.14982",
+          "2605.14982",
+          "2605.14982",
+          "2605.14982",
+          "2605.14982"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0336
+      },
+      {
+        "query": "Road Maps as Free Geometric Priors: Weather-Invariant Drone Geo-Localization with GeoFuse",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14925"
+        ],
+        "retrieved_ids": [
+          "2605.14925",
+          "2605.14925",
+          "2605.14925",
+          "2605.14925",
+          "2605.14925"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0185
+      },
+      {
+        "query": "We first augment the existing University-1652 and DenseUAV benchmarks with geo-aligned road maps, supplying structural priors robust to meteorological variations.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14925"
+        ],
+        "retrieved_ids": [
+          "2605.14925",
+          "2605.14925",
+          "2605.14925",
+          "2605.14925",
+          "2605.14925"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02773
+      },
+      {
+        "query": "Temporal Fair Division in Multi-Agent Systems: From Precise Alternation Metrics to Scalable Coordination Proxies",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14879"
+        ],
+        "retrieved_ids": [
+          "2605.14879",
+          "2605.14879",
+          "2605.14879",
+          "2605.14879",
+          "2605.14879"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02287
+      },
+      {
+        "query": "First, both RP and ALT expose a coordination failure invisible to traditional metrics: Q-learning agents perform worse than random policies by 10-73% on RP and 7-35% on CALT, while Reward Fairness remains misleadingly high (above 0.92 for n>=3).",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14879"
+        ],
+        "retrieved_ids": [
+          "2605.14879",
+          "2605.14879",
+          "2605.14879",
+          "2605.14879",
+          "2605.14879"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.04729
+      },
+      {
+        "query": "Logging Policy Design for Off-Policy Evaluation",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15108"
+        ],
+        "retrieved_ids": [
+          "2605.15108",
+          "2605.15108",
+          "2605.15108",
+          "2605.15108",
+          "2605.15108"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01404
+      },
+      {
+        "query": "We propose a unifying framework for logging policy design and derive optimal policies in canonical informational regimes where the target policy and reward distribution are (i) known, (ii) unknown, and (iii) partially known through priors or noisy estimates at logging time.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15108"
+        ],
+        "retrieved_ids": [
+          "2605.15108",
+          "2605.15108",
+          "2605.15108",
+          "2605.15108",
+          "2605.15108"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.04648
+      },
+      {
+        "query": "An Amortized Efficiency Threshold for Comparing Neural and Heuristic Solvers in Combinatorial Optimization",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14624"
+        ],
+        "retrieved_ids": [
+          "2605.14624",
+          "2605.14624",
+          "2605.14624",
+          "2605.14624",
+          "2605.14624"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01921
+      },
+      {
+        "query": "We show that the cumulative-energy ratio between the two solvers tends to a constant strictly below one whenever the network wins per-instance, and that this limit does not depend on how the training cost was measured.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14624"
+        ],
+        "retrieved_ids": [
+          "2605.14624",
+          "2605.14624",
+          "2605.14624",
+          "2605.14624",
+          "2605.14624"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03982
+      },
+      {
+        "query": "Text-Dependent Speaker Verification (TdSV) Challenge 2024: Team Naive System Report",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14896"
+        ],
+        "retrieved_ids": [
+          "2605.14896",
+          "2605.14896",
+          "2605.14896",
+          "2605.14896",
+          "2605.14896"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01482
+      },
+      {
+        "query": "In addition, we designed a lightweight and resource-efficient model, EfficientNet-A0, trained specifically on the challenge dataset to improve adaptation and strengthen the ensemble approach.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14896"
+        ],
+        "retrieved_ids": [
+          "2605.14896",
+          "2605.14896",
+          "2605.14896",
+          "2605.14896",
+          "2605.14896"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03025
+      },
+      {
+        "query": "Forgetting That Sticks: Quantization-Permanent Unlearning via Circuit Attribution",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15138"
+        ],
+        "retrieved_ids": [
+          "2605.15138",
+          "2605.15138",
+          "2605.15138",
+          "2605.15138",
+          "2605.15138"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0148
+      },
+      {
+        "query": "We present MANSU (Mechanistic-Aligned Null-Space Unlearning), which resolves both modes by combining causal circuit attribution to isolate the minimal forget-set subgraph, circuit-restricted null-space projection with a diagonal-Fisher retain bound, and a per-parameter magnitude floor guaranteeing quantization survival by construction.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15138"
+        ],
+        "retrieved_ids": [
+          "2605.15138",
+          "2605.15138",
+          "2605.15138",
+          "2605.15138",
+          "2605.15138"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.04221
+      },
+      {
+        "query": "Novel Dynamic Batch-Sensitive Adam Optimiser for Vehicular Accident Injury Severity Prediction",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15083"
+        ],
+        "retrieved_ids": [
+          "2605.15083",
+          "2605.15083",
+          "2605.15083",
+          "2605.15083",
+          "2605.15083"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0167
+      },
+      {
+        "query": "Four experimental configurations compare baseline Bi-LSTM models and alternative architectures to assess optimiser impact.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15083"
+        ],
+        "retrieved_ids": [
+          "2605.15083",
+          "2605.15083",
+          "2605.15083",
+          "2605.15083",
+          "2605.15083"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01911
+      },
+      {
+        "query": "Boosting Reinforcement Learning with Verifiable Rewards via Randomly Selected Few-Shot Guidance",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15012"
+        ],
+        "retrieved_ids": [
+          "2605.15012",
+          "2605.15012",
+          "2605.15113",
+          "2605.15113",
+          "2605.15012"
+        ],
+        "precision": 0.6,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01688
+      },
+      {
+        "query": "It attains compelling results with only 128 demonstrations randomly selected from an SFT dataset.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15012"
+        ],
+        "retrieved_ids": [
+          "2605.15012",
+          "2605.14967",
+          "2605.15012",
+          "2605.15012",
+          "2605.15012"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01973
+      },
+      {
+        "query": "Non-linear Interventions on Large Language Models",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14749"
+        ],
+        "retrieved_ids": [
+          "2605.14749",
+          "2605.14749",
+          "2605.14749",
+          "2605.14749",
+          "2605.14749"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01198
+      },
+      {
+        "query": "In this work, we introduce a general formulation of intervention that extends naturally to non-linearly represented features, together with a learning procedure that further enables intervention on implicit features lacking a direct output signature.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14749"
+        ],
+        "retrieved_ids": [
+          "2605.14749",
+          "2605.14749",
+          "2605.14749",
+          "2605.14749",
+          "2605.14749"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03737
+      },
+      {
+        "query": "Slower Generalization, Faster Memorization: A Sweet Spot in Algorithmic Learning",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14659"
+        ],
+        "retrieved_ids": [
+          "2605.14659",
+          "2605.14659",
+          "2605.14831",
+          "2605.14659",
+          "2605.14659"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01509
+      },
+      {
+        "query": "Conversely, in the regime where partial validation competence first appears, larger datasets can require fewer updates to reach high training accuracy, suggesting that emerging rule structure can accelerate fitting beyond example-wise memorization.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14659"
+        ],
+        "retrieved_ids": [
+          "2605.14659",
+          "2605.14659",
+          "2605.14659",
+          "2605.14659",
+          "2605.14659"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03487
+      },
+      {
+        "query": "BioHuman: Learning Biomechanical Human Representations from Video",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14772"
+        ],
+        "retrieved_ids": [
+          "2605.14772",
+          "2605.14772",
+          "2605.14772",
+          "2605.14772",
+          "2605.14772"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01289
+      },
+      {
+        "query": "Building on BioHuman10M, we propose BioHuman, an end-to-end model that takes monocular video as input and jointly predicts human motion and muscle activations, effectively bridging visual observations and internal biomechanical states.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14772"
+        ],
+        "retrieved_ids": [
+          "2605.14772",
+          "2605.14772",
+          "2605.14772",
+          "2605.14772",
+          "2605.14772"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03307
+      },
+      {
+        "query": "ReMIA: a Powerful and Efficient Alternative to Membership Inference Attacks against Synthetic Data Generators",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14686"
+        ],
+        "retrieved_ids": [
+          "2605.14686",
+          "2605.14686",
+          "2605.14686",
+          "2605.14686",
+          "2605.14686"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01806
+      },
+      {
+        "query": "We introduce ReMIA (Relative Membership Inference Attack), a practical privacy metric that requires only two SDG training runs and additional data no larger than the original training set.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14686"
+        ],
+        "retrieved_ids": [
+          "2605.14686",
+          "2605.14686",
+          "2605.14686",
+          "2605.14686",
+          "2605.14686"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0296
+      },
+      {
+        "query": "nASR: An End-to-End Trainable Neural Layer for Channel-Level EEG Artifact Subspace Reconstruction in Real-Time BCI",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14941"
+        ],
+        "retrieved_ids": [
+          "2605.14941",
+          "2605.14941",
+          "2605.14941",
+          "2605.14941",
+          "2605.14941"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02021
+      },
+      {
+        "query": "Furthermore, since PCs are linear combinations of all channels, subspace reconstruction in PC space may alter the underlying data structure, potentially discarding essential neural information.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14941"
+        ],
+        "retrieved_ids": [
+          "2605.14941",
+          "2605.14941",
+          "2605.14941",
+          "2605.14941",
+          "2605.15082"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02724
+      },
+      {
+        "query": "ToMAToMP: Robust and Multi-Parameter Topological Clustering",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14824"
+        ],
+        "retrieved_ids": [
+          "2605.14824",
+          "2605.14824",
+          "2605.14824",
+          "2605.14824",
+          "2605.14824"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01177
+      },
+      {
+        "query": "Finally, and most importantly, ToMATo can only handle one function at a time, whereas it is critical to use several functions in various applications.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14824"
+        ],
+        "retrieved_ids": [
+          "2605.14824",
+          "2605.14824",
+          "2605.14824",
+          "2605.14824",
+          "2605.14824"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02852
+      },
+      {
+        "query": "Compositional Sparsity as an Inductive Bias for Neural Architecture Design",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14764"
+        ],
+        "retrieved_ids": [
+          "2605.14764",
+          "2605.14764",
+          "2605.14764",
+          "2605.14764",
+          "2605.14764"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01634
+      },
+      {
+        "query": "HNNs are orders of magnitude sparser than standard DNNs and require only minimal hyperparameter tuning.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14764"
+        ],
+        "retrieved_ids": [
+          "2605.14764",
+          "2605.14764",
+          "2605.14764",
+          "2605.14764",
+          "2605.14764"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02113
+      },
+      {
+        "query": "GFMate: Empowering Graph Foundation Models with Test-time Prompt Tuning",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14809"
+        ],
+        "retrieved_ids": [
+          "2605.14809",
+          "2605.14809",
+          "2605.14809",
+          "2605.14809",
+          "2605.14809"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01549
+      },
+      {
+        "query": "Motivated by these insights, this paper aims to empower GFMs with pre-training-agnostic test-time graph prompt tuning, named GFMate.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14809"
+        ],
+        "retrieved_ids": [
+          "2605.14809",
+          "2605.14809",
+          "2605.14809",
+          "2605.14809",
+          "2605.14809"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02465
+      },
+      {
+        "query": "CoCo-InEKF: State Estimation with Learned Contact Covariances in Dynamic, Contact-Rich Scenarios",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15122"
+        ],
+        "retrieved_ids": [
+          "2605.15122",
+          "2605.15122",
+          "2605.15122",
+          "2605.15122",
+          "2605.15122"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01687
+      },
+      {
+        "query": "This approach eliminates the need for heuristic ground-truth contact labels.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15122"
+        ],
+        "retrieved_ids": [
+          "2605.15122",
+          "2605.15122",
+          "2605.15122",
+          "2605.14752",
+          "2605.15122"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01592
+      },
+      {
+        "query": "Exploitation of Hidden Context in Dynamic Movement Forecasting: A Neural Network Journey from Recurrent to Graph Neural Networks and General Purpose Transformers",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14855"
+        ],
+        "retrieved_ids": [
+          "2605.14855",
+          "2605.14855",
+          "2605.14855",
+          "2605.14855",
+          "2605.14685"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02816
+      },
+      {
+        "query": "Experimental results reveal key performance trade-offs across input history length, generalizability, and the ability to incorporate contextual information.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14855"
+        ],
+        "retrieved_ids": [
+          "2605.14747",
+          "2605.15156",
+          "2605.14855",
+          "2605.15168",
+          "2605.15156"
+        ],
+        "precision": 0.2,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 0.3333333333333333,
+        "latency_s": 0.02366
+      },
+      {
+        "query": "Position: Behavioural Assurance Cannot Verify the Safety Claims Governance Now Demands",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15164"
+        ],
+        "retrieved_ids": [
+          "2605.15164",
+          "2605.15164",
+          "2605.15164",
+          "2605.15164",
+          "2605.15164"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0169
+      },
+      {
+        "query": "Through an analysis of a 21-instrument inventory, we identify an incentive gradient where geopolitical and industrial pressures systematically reward surface-level behavioral proxies over deep structural verification.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15164"
+        ],
+        "retrieved_ids": [
+          "2605.15164",
+          "2605.15164",
+          "2605.14879",
+          "2605.15108",
+          "2605.15138"
+        ],
+        "precision": 0.4,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03074
+      },
+      {
+        "query": "Proposal and study of statistical features for string similarity computation and classification",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15110"
+        ],
+        "retrieved_ids": [
+          "2605.15110",
+          "2605.15110",
+          "2605.15110",
+          "2605.15110",
+          "2605.15110"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01875
+      },
+      {
+        "query": "In the first synthetic set of experiments, the COM and RLM features outperform the remaining state-of-the-art statistical features.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15110"
+        ],
+        "retrieved_ids": [
+          "2605.15110",
+          "2605.15110",
+          "2605.15110",
+          "2605.15110",
+          "2605.15110"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02375
+      },
+      {
+        "query": "BCI-Based Assessment of Ocular Response Time Using Dynamic Time Warping Leveraging an RDWT-Driven Deep Neural Framework",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14883"
+        ],
+        "retrieved_ids": [
+          "2605.14883",
+          "2605.14883",
+          "2605.14883",
+          "2605.14883",
+          "2605.14698"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0214
+      },
+      {
+        "query": "An ablation study demonstrates that wavelet-domain filtering serves as an effective denoising strategy, improving prediction performance.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14883"
+        ],
+        "retrieved_ids": [
+          "2605.14883",
+          "2605.14883",
+          "2605.14941",
+          "2605.14880",
+          "2605.14880"
+        ],
+        "precision": 0.4,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02126
+      },
+      {
+        "query": "RefDecoder: Enhancing Visual Generation with Conditional Video Decoding",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15196"
+        ],
+        "retrieved_ids": [
+          "2605.15196",
+          "2605.15196",
+          "2605.15196",
+          "2605.15196",
+          "2605.15196"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01363
+      },
+      {
+        "query": "Specifically, a lightweight image encoder maps the reference frame into the detail-rich high-dimensional tokens, which are co-processed with the denoised video latent tokens at each decoder up-sampling stage.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15196"
+        ],
+        "retrieved_ids": [
+          "2605.15196",
+          "2605.15196",
+          "2605.15196",
+          "2605.15196",
+          "2605.15196"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0306
+      },
+      {
+        "query": "Training ML Models with Predictable Failures",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15134"
+        ],
+        "retrieved_ids": [
+          "2605.15134",
+          "2605.15134",
+          "2605.15134",
+          "2605.15134",
+          "2605.15134"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01182
+      },
+      {
+        "query": "This bias is offset when the evaluation set misses a rare high-failure mode that the deployment set contains, leaving the forecast to under-predict at deployment scale.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15134"
+        ],
+        "retrieved_ids": [
+          "2605.15134",
+          "2605.15134",
+          "2605.15134",
+          "2605.15134",
+          "2605.15134"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02862
+      },
+      {
+        "query": "Known By Their Actions: Fingerprinting LLM Browser Agents via UI Traces",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14786"
+        ],
+        "retrieved_ids": [
+          "2605.14786",
+          "2605.14786",
+          "2605.14786",
+          "2605.14786",
+          "2605.14786"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01596
+      },
+      {
+        "query": "We further show that strong classifiers can be trained from few interaction traces and that agent identity can be inferred early within an episode.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14786"
+        ],
+        "retrieved_ids": [
+          "2605.14786",
+          "2605.14786",
+          "2605.14786",
+          "2605.14786",
+          "2605.14786"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02846
+      },
+      {
+        "query": "In-Context Learning for Data-Driven Censored Inventory Control",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14840"
+        ],
+        "retrieved_ids": [
+          "2605.14840",
+          "2605.14840",
+          "2605.14840",
+          "2605.14840",
+          "2605.14840"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01307
+      },
+      {
+        "query": "For R-NV, we derive sublinear Bayesian regret by reducing censored feedback to bandit convex optimization feedback.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14840"
+        ],
+        "retrieved_ids": [
+          "2605.14840",
+          "2605.14840",
+          "2605.14840",
+          "2605.14840",
+          "2605.14840"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02197
+      },
+      {
+        "query": "Widening the Gap: Exploiting LLM Quantization via Outlier Injection",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15152"
+        ],
+        "retrieved_ids": [
+          "2605.15152",
+          "2605.15152",
+          "2605.15152",
+          "2605.15152",
+          "2605.14844"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01491
+      },
+      {
+        "query": "Our attack exploits a simple property shared by many modern quantization methods: large outliers can cause other weights to be rounded to zero.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15152"
+        ],
+        "retrieved_ids": [
+          "2605.15152",
+          "2605.15152",
+          "2605.15152",
+          "2605.15152",
+          "2605.15152"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02674
+      },
+      {
+        "query": "AIMing for Standardised Explainability Evaluation in GNNs: A Framework and Case Study on Graph Kernel Networks",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14884"
+        ],
+        "retrieved_ids": [
+          "2605.14884",
+          "2605.14884",
+          "2605.14884",
+          "2605.14884",
+          "2605.14884"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02254
+      },
+      {
+        "query": "AIM is formulated with minimal constraints to enhance flexibility and facilitate broad applicability.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14884"
+        ],
+        "retrieved_ids": [
+          "2605.14884",
+          "2605.14764",
+          "2605.14809",
+          "2605.14747",
+          "2605.14884"
+        ],
+        "precision": 0.4,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01958
+      },
+      {
+        "query": "Agentifying Patient Dynamics within LLMs through Interacting with Clinical World Model",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14723"
+        ],
+        "retrieved_ids": [
+          "2605.14723",
+          "2605.14723",
+          "2605.14723",
+          "2605.14723",
+          "2605.14723"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01652
+      },
+      {
+        "query": "We first show that world-model access alone yields inconsistent LLM decision performance, motivating agent-specific training.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14723"
+        ],
+        "retrieved_ids": [
+          "2605.14723",
+          "2605.14723",
+          "2605.14786",
+          "2605.14723",
+          "2605.14831"
+        ],
+        "precision": 0.6,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02047
+      },
+      {
+        "query": "Natural Synthesis: Outperforming Reactive Synthesis Tools with Large Reasoning Models",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15131"
+        ],
+        "retrieved_ids": [
+          "2605.15131",
+          "2605.15131",
+          "2605.15131",
+          "2605.15131",
+          "2605.15131"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01582
+      },
+      {
+        "query": "Our approach solves more benchmarks than the best dedicated tools in the annual synthesis competition and extends to constructing parameterized systems, a problem known to be undecidable.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15131"
+        ],
+        "retrieved_ids": [
+          "2605.15131",
+          "2605.15131",
+          "2605.15131",
+          "2605.15131",
+          "2605.15131"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03178
+      },
+      {
+        "query": "SpeakerLLM: A Speaker-Specialized Audio-LLM for Speaker Understanding and Verification Reasoning",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15044"
+        ],
+        "retrieved_ids": [
+          "2605.15044",
+          "2605.15044",
+          "2605.15044",
+          "2605.15044",
+          "2605.15044"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01566
+      },
+      {
+        "query": "At its core, SpeakerLLM uses a hierarchical speaker tokenizer designed to capture multiple granularities of speaker evidence.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15044"
+        ],
+        "retrieved_ids": [
+          "2605.15044",
+          "2605.15044",
+          "2605.15044",
+          "2605.15044",
+          "2605.15044"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02374
+      },
+      {
+        "query": "DRL-STAF: A Deep Reinforcement Learning Framework for State-Aware Forecasting of Complex Multivariate Hidden Markov Processes",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14632"
+        ],
+        "retrieved_ids": [
+          "2605.14632",
+          "2605.14632",
+          "2605.14632",
+          "2605.14632",
+          "2605.14632"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02268
+      },
+      {
+        "query": "Specifically, DRL-STAF models complex nonlinear emissions using deep neural networks and estimates discrete hidden states using reinforcement learning, reducing the reliance on predefined transition structures and enabling flexible adaptation to diverse temporal dynamics.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14632"
+        ],
+        "retrieved_ids": [
+          "2605.14632",
+          "2605.14632",
+          "2605.14632",
+          "2605.14632",
+          "2605.14632"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03637
+      },
+      {
+        "query": "Cognitive-Uncertainty Guided Knowledge Distillation for Accurate Classification of Student Misconceptions",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14752"
+        ],
+        "retrieved_ids": [
+          "2605.14752",
+          "2605.14752",
+          "2605.14752",
+          "2605.14752",
+          "2605.14752"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01577
+      },
+      {
+        "query": "The second stage introduces a dual-layer marginal selection mechanism based on cognitive uncertainty, identifying four types of critical samples based on teacher model uncertainty and confidence differences.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14752"
+        ],
+        "retrieved_ids": [
+          "2605.14752",
+          "2605.14752",
+          "2605.14752",
+          "2605.14723",
+          "2605.14752"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0317
+      },
+      {
+        "query": "IsoNet: Spatially-aware audio-visual target speech extraction in complex acoustic environments",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14736"
+        ],
+        "retrieved_ids": [
+          "2605.14736",
+          "2605.14736",
+          "2605.14736",
+          "2605.14736",
+          "2605.14736"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.0158
+      },
+      {
+        "query": "On a hard test set spanning -1 to 10 dB SNR, IsoNet-CL1 achieves 9.31 dB SI-SDR, a 4.85 dB improvement over the mixture, with PESQ 2.13 and STOI 0.84.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14736"
+        ],
+        "retrieved_ids": [
+          "2605.14736",
+          "2605.14736",
+          "2605.14736",
+          "2605.14736",
+          "2605.14736"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03299
+      },
+      {
+        "query": "Crys-JEPA: Accelerating Crystal Discovery via Embedding Screening and Generative Refinement",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14759"
+        ],
+        "retrieved_ids": [
+          "2605.14759",
+          "2605.14759",
+          "2605.14759",
+          "2605.14759",
+          "2605.14759"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01568
+      },
+      {
+        "query": "To escape the trade-off, we introduce Crys-JEPA, a joint embedding predictive architecture for crystals that learns an energy-aware latent space preserving formation-energy differences.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14759"
+        ],
+        "retrieved_ids": [
+          "2605.14759",
+          "2605.14759",
+          "2605.14759",
+          "2605.14759",
+          "2605.14759"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02725
+      },
+      {
+        "query": "K-Models: a Flexible and Interpretable Method for Ordinal Clustering with Application to Antigen-Antibody Interaction Profiles",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14828"
+        ],
+        "retrieved_ids": [
+          "2605.14828",
+          "2605.14828",
+          "2605.14828",
+          "2605.14828",
+          "2605.14828"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02096
+      },
+      {
+        "query": "These curves represent changes in reflected light intensity over time at multiple measurement spots with immobilized antigens during analyte exposure, capturing the binding dynamics of the system.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14828"
+        ],
+        "retrieved_ids": [
+          "2605.14828",
+          "2605.14828",
+          "2605.14828",
+          "2605.14828",
+          "2605.14939"
+        ],
+        "precision": 0.8,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.03021
+      },
+      {
+        "query": "Croissant Baker: Metadata Generation for Discoverable, Governable, and Reusable ML Datasets",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15079"
+        ],
+        "retrieved_ids": [
+          "2605.15079",
+          "2605.15079",
+          "2605.15079",
+          "2605.15079",
+          "2605.15079"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01701
+      },
+      {
+        "query": "We release Croissant Baker, a local-first, open-source command-line tool that generates validated Croissant metadata directly from a dataset directory through a modular handler registry.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15079"
+        ],
+        "retrieved_ids": [
+          "2605.15079",
+          "2605.15079",
+          "2605.15079",
+          "2605.15079",
+          "2605.15079"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02691
+      },
+      {
+        "query": "Real-time virtual circuits for plasma shape control via neural network emulators",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.14939"
+        ],
+        "retrieved_ids": [
+          "2605.14939",
+          "2605.14939",
+          "2605.14939",
+          "2605.14939",
+          "2605.14939"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.01633
+      },
+      {
+        "query": "To do this, we develop an extensive library of over a million simulated GS equilibria, covering a substantial portion of the MAST-U operational space.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.14939"
+        ],
+        "retrieved_ids": [
+          "2605.14939",
+          "2605.14939",
+          "2605.14939",
+          "2605.14939",
+          "2605.14939"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02595
+      },
+      {
+        "query": "Generalized Priority-Aware Shapley Value",
+        "kind": "title",
+        "relevant_ids": [
+          "2605.15018"
+        ],
+        "retrieved_ids": [
+          "2605.15018",
+          "2605.15018",
+          "2605.15018",
+          "2605.15018",
+          "2605.15018"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.00938
+      },
+      {
+        "query": "We establish GPASV through an axiomatic characterization, develop the associated computational methods, and introduce a priority sweeping diagnostic extending PASV's.",
+        "kind": "abstract_sentence",
+        "relevant_ids": [
+          "2605.15018"
+        ],
+        "retrieved_ids": [
+          "2605.15018",
+          "2605.15018",
+          "2605.15018",
+          "2605.15018",
+          "2605.15018"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "latency_s": 0.02452
+      }
+    ]
+  }
+}

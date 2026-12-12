@@ -95,6 +95,7 @@ def cmd_agent(args: argparse.Namespace, store: ResultsStore) -> None:
         examples = build_agent_question_set(papers, n=args.n_questions, seed=args.seed)
     config = AgentConfig(
         model=args.model,
+        verifier_model=args.verifier_model,
         temperature=None if args.temperature < 0 else args.temperature,
         metadata_path=args.metadata,
         parsed_dir=args.parsed_dir,
@@ -138,6 +139,7 @@ def cmd_agent(args: argparse.Namespace, store: ResultsStore) -> None:
             "seed": args.seed,
             "temperature": config.temperature,
             "verify": bool(verifier),
+            "verifier_model": args.verifier_model if verifier else None,
         },
     )
     s = report.overall
@@ -176,7 +178,8 @@ def main() -> None:
 
     a = sub.add_parser("agent", help="Agent quality, latency and consistency (calls the API).")
     a.add_argument("--mode", choices=["single", "multi"], default="single")
-    a.add_argument("--model", default=AgentConfig.model)
+    a.add_argument("--model", default=AgentConfig.model, help="Writer model (the agents).")
+    a.add_argument("--verifier-model", default=AgentConfig.verifier_model, help="Checker model (the verifier).")
     a.add_argument("--n-questions", type=int, default=5, help="Answerable questions to sample.")
     a.add_argument("--n-unanswerable", type=int, default=0, help="Unanswerable questions (with --gold).")
     a.add_argument("--gold", type=Path, default=None, help="Topical gold set (build_gold.py output).")

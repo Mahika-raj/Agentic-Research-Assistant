@@ -246,3 +246,38 @@ def test_create_message_omits_tool_choice_by_default(monkeypatch, tmp_path):
     client.create_message([{"role": "user", "content": "hi"}])
 
     assert "tool_choice" not in mock_anthropic.messages.create.call_args.kwargs
+
+
+# ---------------------------------------------------------------------------
+# Thinking models (e.g. Claude Opus 5.5 as the verifier's judge)
+# ---------------------------------------------------------------------------
+
+def test_thinking_model_request_and_text_extraction(monkeypatch, tmp_path):
+    response = _make_text_response("Paris", model="claude-opus-5-5")
+    thinking = MagicMock()
+    thinking.type = "thinking"
+    thinking.thinking = ""
+    response.content = [thinking, *response.content]
+    mock_anthropic = MagicMock()
+    mock_anthropic.beta.messages.create.return_value = response
+    monkeypatch.setattr("anthropic.Anthropic", lambda: mock_anthropic)
+    client = LLMClient(model="claude-opus-5-5", temperature=None, effort="medium", fallbacks=True,
+                       traces_dir=tmp_path, retry_wait=wait_none())
+
+    assert client.complete([{"role": "user", "content": "Capital of France?"}]) == "Paris"
+    mock_anthropic.messages.create.assert_not_called()
+    _, kwargs = mock_anthropic.beta.messages.create.call_args
+    assert "temperature" not in kwargs
+    assert kwargs["output_config"] == {"effort": "medium"}
+    assert kwargs["betas"] == ["server-side-fallback-2026-07-01"]
+    assert kwargs["extra_body"] == {"fallbacks": "default"}
+
+
+def test_refusal_raises(monkeypatch, tmp_path):
+    response = _make_text_response("")
+    response.stop_reason = "refusal"
+    mock_anthropic = MagicMock()
+    mock_anthropic.messages.create.return_value = response
+    client = _make_client(monkeypatch, tmp_path, mock_anthropic)
+    with pytest.raises(RuntimeError, match="refusal"):
+        client.complete([{"role": "user", "content": "hi"}])
