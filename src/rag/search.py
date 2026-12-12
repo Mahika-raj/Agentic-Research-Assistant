@@ -17,6 +17,7 @@ from src.rag.index import COLLECTION, EMBEDDING_MODEL, QDRANT_PATH
 _embedding_model: TextEmbedding | None = None
 _bm25_index: BM25Okapi | None = None
 _bm25_chunks: list[dict[str, Any]] | None = None
+_qdrant_client: Any = None
 
 
 @dataclass
@@ -32,8 +33,13 @@ class SearchResult:
 
 
 def _get_client():
-    from qdrant_client import QdrantClient
-    return QdrantClient(path=QDRANT_PATH)
+    # Opening a local Qdrant store loads the whole collection and takes a file lock,
+    # so reuse one client per process instead of reopening it on every search.
+    global _qdrant_client
+    if _qdrant_client is None:
+        from qdrant_client import QdrantClient
+        _qdrant_client = QdrantClient(path=QDRANT_PATH)
+    return _qdrant_client
 
 
 def _get_embedding_model() -> TextEmbedding:

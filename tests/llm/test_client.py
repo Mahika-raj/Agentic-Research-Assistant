@@ -213,3 +213,36 @@ def test_call_logged_to_jsonl(monkeypatch, tmp_path):
     assert entry["tokens"] == {"input": 10, "output": 5}
     assert "timestamp" in entry
     assert "latency_s" in entry
+
+
+# ---------------------------------------------------------------------------
+# create_message — raw Message for agent loops
+# ---------------------------------------------------------------------------
+
+def test_create_message_returns_raw_response_and_passes_tool_choice(monkeypatch, tmp_path):
+    mock_anthropic = MagicMock()
+    response = _make_tool_response("search_papers", {"query": "q"})
+    mock_anthropic.messages.create.return_value = response
+
+    client = _make_client(monkeypatch, tmp_path, mock_anthropic)
+    tools = [{"name": "search_papers", "description": "d", "input_schema": {"type": "object"}}]
+    result = client.create_message(
+        [{"role": "user", "content": "hi"}], system="sys", tools=tools, tool_choice={"type": "none"}
+    )
+
+    assert result is response
+    kwargs = mock_anthropic.messages.create.call_args.kwargs
+    assert kwargs["tools"] == tools
+    assert kwargs["tool_choice"] == {"type": "none"}
+    assert kwargs["system"] == "sys"
+    assert (tmp_path / "llm_calls.jsonl").read_text().count("\n") == 1
+
+
+def test_create_message_omits_tool_choice_by_default(monkeypatch, tmp_path):
+    mock_anthropic = MagicMock()
+    mock_anthropic.messages.create.return_value = _make_text_response()
+
+    client = _make_client(monkeypatch, tmp_path, mock_anthropic)
+    client.create_message([{"role": "user", "content": "hi"}])
+
+    assert "tool_choice" not in mock_anthropic.messages.create.call_args.kwargs

@@ -45,6 +45,7 @@ class LLMClient:
         messages: list[dict],
         system: str | None,
         tools: list | None,
+        tool_choice: dict[str, Any] | None = None,
     ) -> anthropic.types.Message:
         kwargs: dict[str, Any] = {
             "model": self.model,
@@ -56,6 +57,8 @@ class LLMClient:
             kwargs["system"] = system
         if tools:
             kwargs["tools"] = tools
+        if tool_choice:
+            kwargs["tool_choice"] = tool_choice
 
         for attempt in Retrying(
             retry=retry_if_exception_type((anthropic.APIError, anthropic.RateLimitError)),
@@ -67,6 +70,32 @@ class LLMClient:
                 return self._client.messages.create(**kwargs)  # type: ignore[return-value]
 
         raise RuntimeError("unreachable")  # satisfies type checker; reraise=True ensures exception propagation
+
+    def create_message(
+        self,
+        messages: list[dict],
+        system: str | None = None,
+        tools: list | None = None,
+        tool_choice: dict[str, Any] | None = None,
+    ) -> anthropic.types.Message:
+        """Make one API call and return the raw Message (with retries and tracing).
+
+        Unlike ``complete``, this exposes every content block — including all
+        ``tool_use`` blocks and their ids — which an agent loop needs in order to
+        send back matching ``tool_result`` blocks.
+        """
+        start = time.monotonic()
+        response = self._call_api(messages, system, tools, tool_choice)
+        latency = time.monotonic() - start
+        self._log_call(
+            model=response.model,
+            tokens={
+                "input": response.usage.input_tokens,
+                "output": response.usage.output_tokens,
+            },
+            latency=latency,
+        )
+        return response
 
     def complete(
         self,
