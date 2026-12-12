@@ -191,7 +191,7 @@ Agent eval (single agent, 8 answerable + 4 unanswerable questions, 2 runs each a
 | Answer / source consistency | 0.88 / 0.57 |
 | Latency p50 / p95 | 60 s / 93 s |
 
-The remaining 22% of claims are "partially supported": overreach such as a dropped qualifier or an added mechanism, which the verifier's rewrite narrows. The gold set is LLM-labelled and the sample is small, so treat these as indicative.
+The remaining 22% of claims are "partially supported": overreach such as a dropped qualifier or an added mechanism, which the verifier's rewrite narrows. These numbers come from a Sonnet 4.6 checker. Re-checking the same 8 answers with the independent Opus 5.5 checker (now the default) gives 0.70 fully supported and 2.1% unsupported (4 of 194): the same-model checker was more lenient. The gold set is LLM-labelled and the sample is small, so treat these as indicative.
 
 ### Dashboard
 
