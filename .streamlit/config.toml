@@ -1,0 +1,24 @@
+# Matches mahikaraj.com: near-black page, IBM Plex Mono, violet accent (the Projects page hue).
+[theme]
+base = "dark"
+primaryColor = "#c88bf0"
+backgroundColor = "#0e0e0e"
+secondaryBackgroundColor = "#17151b"
+textColor = "#f2f2f2"
+linkColor = "#c88bf0"
+borderColor = "#2a2730"
+dataframeBorderColor = "#2a2730"
+font = "'IBM Plex Mono':https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
+headingFont = "'IBM Plex Mono', monospace"
+codeFont = "'IBM Plex Mono', monospace"
+baseFontSize = 14
+baseRadius = "10px"
+showWidgetBorder = true
+# Validated for the dark surface: lightness band, chroma, colour-blind and normal-vision separation, contrast.
+chartCategoricalColors = ["#a96fe0", "#2fa898", "#cc8f33"]
+
+[client]
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

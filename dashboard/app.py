@@ -16,6 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
@@ -30,11 +31,19 @@ from src.agents.tools import PaperStore  # noqa: E402
 from src.agents.tracing import AGENT_TRACE_FILE, LLM_TRACE_FILE, read_jsonl  # noqa: E402
 from src.evals.storage import HumanReview, ResultsStore, SavedRun  # noqa: E402
 
-# Categorical slots 1-3 of the reference palette, assigned in fixed order.
-SERIES_COLORS = ["#257de0", "#f47230", "#00b894"]
+from dashboard.style import footer_html, header_html, intro_html, page_css  # noqa: E402
+
+# Validated for the dark surface (same list as chartCategoricalColors in .streamlit/config.toml),
+# assigned in fixed order.
+SERIES_COLORS = ["#a96fe0", "#2fa898", "#cc8f33"]
 
 load_dotenv(PROJECT_ROOT / ".env")
-st.set_page_config(page_title="Agentic Research Assistant", page_icon="🔬", layout="wide")
+st.set_page_config(
+    page_title="Agentic Research Assistant · Mahika Raj",
+    page_icon=str(PROJECT_ROOT / "dashboard" / "assets" / "favicon.svg"),
+    layout="wide",
+    initial_sidebar_state="collapsed" if os.environ.get("APP_PASSWORD") else "auto",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -58,10 +67,10 @@ def get_verifier(verifier_model: str, metadata: str, parsed: str, traces: str) -
 
 
 VERDICT_LABELS = {
-    "supported": "✅ supported",
-    "partially_supported": "🟡 partially supported",
-    "unsupported": "❌ unsupported",
-    "no_citation": "❔ no citation",
+    "supported": "Supported",
+    "partially_supported": "Partially supported",
+    "unsupported": "Unsupported",
+    "no_citation": "No citation",
 }
 
 
@@ -151,7 +160,7 @@ def show_steps(steps: list[dict[str, Any]]) -> None:
                 st.markdown(step["text"])
             for c in calls:
                 st.markdown(f"**{c['name']}** `{c['input']}` · {c['latency_s']:.2f}s"
-                            + (" · ⚠️ error" if c["is_error"] else ""))
+                            + (" · error" if c["is_error"] else ""))
                 st.code(c["output"][:3000], language=None)
 
 
@@ -169,17 +178,17 @@ DEFAULT_SETTINGS = {
 }
 password = demo_password()
 
-with st.sidebar:
-    st.header("Settings")
-    if password:
-        # Hosted demo: visitors cannot pick a pricier model or point the app at other files.
-        model, verifier_model, metadata_path, parsed_dir = (
-            DEFAULT_SETTINGS[k] for k in ("model", "verifier_model", "metadata_path", "parsed_dir")
-        )
-        # A committed snapshot of real runs, so the Traces and Evals tabs are populated.
-        traces_dir, results_dir = "demo/traces", "demo/results"
-        st.caption(f"Hosted demo · 100 arXiv cs.LG papers  \nWriter: `{model}`  \nChecker: `{verifier_model}`")
-    else:
+if password:
+    # Hosted demo: no settings sidebar, so visitors cannot pick a pricier model or point the
+    # app at other files.
+    model, verifier_model, metadata_path, parsed_dir = (
+        DEFAULT_SETTINGS[k] for k in ("model", "verifier_model", "metadata_path", "parsed_dir")
+    )
+    # A committed snapshot of real runs, so the Traces and Evals tabs are populated.
+    traces_dir, results_dir = "demo/traces", "demo/results"
+else:
+    with st.sidebar:
+        st.header("Settings")
         model = st.text_input("Writer model", DEFAULT_SETTINGS["model"], key="model")
         verifier_model = st.text_input("Checker model", DEFAULT_SETTINGS["verifier_model"], key="verifier_model")
         metadata_path = st.text_input("Metadata file", DEFAULT_SETTINGS["metadata_path"], key="metadata_path")
@@ -190,9 +199,10 @@ with st.sidebar:
 store = get_store(metadata_path, parsed_dir)
 results = ResultsStore(results_dir)
 
-st.title("🔬 Agentic Research Assistant")
+st.html(page_css())
+st.markdown(header_html(model, verifier_model), unsafe_allow_html=True)
 tab_ask, tab_search, tab_traces, tab_evals, tab_review = st.tabs(
-    ["💬 Ask", "🔍 Retrieval explorer", "🧵 Traces", "📊 Evals", "📝 Human review"]
+    ["Ask", "Retrieval", "Traces", "Evals", "Human review"]
 )
 
 # ---------------------------------------------------------------------------
@@ -200,6 +210,11 @@ tab_ask, tab_search, tab_traces, tab_evals, tab_review = st.tabs(
 # ---------------------------------------------------------------------------
 
 with tab_ask:
+    st.markdown(intro_html(
+        "The single agent answers in about a minute. The multi-agent pipeline splits the question across parallel "
+        "researchers, then an analyst and a writer, and takes a few minutes. With fact-checking on, every cited "
+        "claim is checked against its paper before the answer is shown."
+    ), unsafe_allow_html=True)
     mode = st.radio("Mode", ["single", "multi"], horizontal=True,
                     format_func=lambda m: "Single agent" if m == "single" else "Multi-agent pipeline")
     question = st.text_area("Question", placeholder="How do recent papers defend against malicious fine-tuning?")
@@ -251,6 +266,10 @@ with tab_ask:
 # ---------------------------------------------------------------------------
 
 with tab_search:
+    st.markdown(intro_html(
+        "Hybrid search over 5,068 chunks: BM25 and dense-embedding scores are each min-max normalised, then mixed "
+        "by alpha. Move alpha to see the ranking change. This needs no API key."
+    ), unsafe_allow_html=True)
     c1, c2, c3 = st.columns([4, 1, 2])
     query = c1.text_input("Query", key="search_query")
     k = c2.number_input("k", 1, 50, 10)
@@ -287,6 +306,10 @@ with tab_search:
 # ---------------------------------------------------------------------------
 
 with tab_traces:
+    st.markdown(intro_html(
+        "Every agent run and every LLM call is logged as a line of JSON. The evals read the same logs, so "
+        "debugging and measurement share one source of truth."
+    ), unsafe_allow_html=True)
     runs = read_jsonl(Path(traces_dir) / AGENT_TRACE_FILE)
     calls = read_jsonl(Path(traces_dir) / LLM_TRACE_FILE)
 
@@ -302,10 +325,21 @@ with tab_traces:
 
     if calls:
         st.subheader("LLM call latency")
-        lat = pd.DataFrame(
-            {"time": pd.to_datetime([c["timestamp"] for c in calls]), "latency (s)": [c["latency_s"] for c in calls]}
-        ).set_index("time")
-        st.line_chart(lat, color=SERIES_COLORS[0], y_label="seconds")
+        lat = pd.DataFrame({"latency_s": [c["latency_s"] for c in calls]})
+        # A distribution reads better than 300 calls in time order: most calls are short,
+        # the long tail is the agent's answer-writing and the verifier's judge.
+        st.altair_chart(
+            alt.Chart(lat)
+            .mark_bar(color=SERIES_COLORS[0], cornerRadiusTopLeft=4, cornerRadiusTopRight=4, binSpacing=2)
+            .encode(
+                x=alt.X("latency_s:Q", bin=alt.Bin(maxbins=30), title="seconds per call"),
+                y=alt.Y("count():Q", title="calls"),
+                tooltip=[alt.Tooltip("latency_s:Q", bin=alt.Bin(maxbins=30), title="seconds"),
+                         alt.Tooltip("count():Q", title="calls")],
+            )
+            .properties(height=240),
+            width="stretch",
+        )
 
     if runs:
         st.subheader("Agent runs")
@@ -375,6 +409,10 @@ def _retrieval_rows(run: SavedRun) -> pd.DataFrame:
 
 
 with tab_evals:
+    st.markdown(intro_html(
+        "Retrieval quality across alpha, and agent quality on a 70-question gold set that includes questions the "
+        "papers cannot answer. Faithfulness is the share of claims the verifier found fully supported."
+    ), unsafe_allow_html=True)
     retrieval_runs = results.list_runs("retrieval_sweep") + results.list_runs("retrieval")
     agent_runs = results.list_runs("agent")
     if not retrieval_runs and not agent_runs:
@@ -386,8 +424,24 @@ with tab_evals:
         df = _retrieval_rows(chosen)
         st.caption(f"k = {chosen.meta.get('k')} · dataset = {chosen.meta.get('dataset')}")
         if len(df) > 1:
-            st.line_chart(df.set_index("alpha")[["P@k", "Hit@k", "MRR"]],
-                          color=SERIES_COLORS, x_label="alpha (dense weight)", y_label="score")
+            metrics = ["P@k", "Hit@k", "MRR"]
+            long = df.melt(id_vars="alpha", value_vars=metrics, var_name="metric", value_name="score")
+            # Zoom the y-axis to the data: every score sits between about 0.85 and 1.0.
+            low = max(0.0, round(float(long["score"].min()) - 0.05, 2))
+            st.altair_chart(
+                alt.Chart(long)
+                .mark_line(strokeWidth=2, point=alt.OverlayMarkDef(size=64, filled=True))
+                .encode(
+                    x=alt.X("alpha:Q", title="alpha (0 = BM25 only, 1 = dense only)",
+                            axis=alt.Axis(values=sorted(df["alpha"].unique().tolist()), format=".2f")),
+                    y=alt.Y("score:Q", scale=alt.Scale(domain=[low, 1.0]), title=None),
+                    color=alt.Color("metric:N", scale=alt.Scale(domain=metrics, range=SERIES_COLORS),
+                                    legend=alt.Legend(orient="top", title=None)),
+                    tooltip=["metric:N", "alpha:Q", alt.Tooltip("score:Q", format=".3f")],
+                )
+                .properties(height=280),
+                width="stretch",
+            )
         st.dataframe(df.round(3), hide_index=True, width="stretch")
 
         if len(retrieval_runs) > 1:
@@ -409,7 +463,7 @@ with tab_evals:
         st.caption(f"mode = {rep['mode']} · {s['n_questions']} questions × {rep['runs_per_question']} runs · "
                    f"temperature = {chosen_agent.meta.get('temperature', 0.0)} · dataset = {chosen_agent.meta.get('dataset')}")
         if chosen_agent.meta.get("note"):
-            st.caption(f"ℹ️ {chosen_agent.meta['note']}")
+            st.caption(f"Note: {chosen_agent.meta['note']}")
         cols = st.columns(5)
         cols[0].metric("Source recall", f"{s['source_recall']:.2f}", help="Answerable questions where the agent found an expected paper")
         cols[1].metric("Citation rate", f"{s['citation_rate']:.2f}", help="Answerable questions where the answer cites an expected paper")
@@ -453,6 +507,9 @@ with tab_evals:
 # ---------------------------------------------------------------------------
 
 with tab_review:
+    st.markdown(intro_html(
+        "Rate saved answers by hand. These ratings are how the automated judges get checked against a person."
+    ), unsafe_allow_html=True)
     agent_runs = results.list_runs("agent")
     if not agent_runs:
         st.info("Human review rates answers from agent eval runs. Run "
@@ -495,3 +552,5 @@ with tab_review:
                       help=f"{len(reviews)} reviews")
             st.dataframe(pd.DataFrame([r.model_dump() for r in reviews]), hide_index=True,
                          width="stretch")
+
+st.markdown(footer_html(), unsafe_allow_html=True)

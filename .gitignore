@@ -7,7 +7,7 @@ data/raw/*
 traces/
 evals/results/
 .qdrant/.lock
-.streamlit/
+.streamlit/secrets.toml
 .DS_Store
 **/.DS_Store
 CLAUDE.md

@@ -2,6 +2,8 @@
 
 > Multi-agent LLM system with RAG, hybrid search, and evaluation over arXiv ML papers.
 
+**🌐 Live demo: [research-assistant-mahika.streamlit.app](https://research-assistant-mahika.streamlit.app)**: explore retrieval scores, agent traces and eval results in the browser. Asking new questions calls a paid API, so the Ask tab needs a demo password; every other tab is open.
+
 A research assistant that retrieves relevant papers from a 100-paper arXiv corpus and coordinates multiple LLM agents to synthesize answers — built with a focus on evaluation, observability, and production-readiness patterns.
 
 ---
@@ -18,6 +20,7 @@ A research assistant that retrieves relevant papers from a 100-paper arXiv corpu
 | 5 | Eval harness (precision@k, latency, consistency) | ✅ Done |
 | 6 | Streamlit dashboard | ✅ Done |
 | + | Verifier agent (claim-level fact-checking) and topical gold set | ✅ Done |
+| + | Hosted demo on Streamlit Community Cloud ([live](https://research-assistant-mahika.streamlit.app)) | ✅ Done |
 
 ---
 
@@ -35,7 +38,7 @@ A research assistant that retrieves relevant papers from a 100-paper arXiv corpu
 - 🔎 **Verifier agent** — Runs on a different, stronger model than the writer (Claude Opus 5.5 checking Claude Sonnet 4.6) so it doesn't share the writer's blind spots. Splits an answer into atomic claims, gathers evidence from the cited papers only (abstract, top chunks, and the text around every number a claim states), judges each claim in one call with a word-for-word quote, checks in code that each quote really occurs in the evidence, and rewrites unsupported or overreaching claims
 - 🏷️ **Topical gold set** — 70 LLM-drafted questions (64 answerable with labelled relevant papers, 6 the corpus cannot answer) in `evals/datasets/topical_gold.jsonl`
 - 📊 **Dashboard** — Streamlit app to ask questions, explore retrieval scores, inspect traces, compare eval runs, and rate answers (human review)
-- 🧪 **Tests** — 87 offline tests (mocked LLM) covering retry logic, schema validation, hybrid scoring, the agent loop, the multi-agent pipeline, the verifier, gold-set building, eval metrics, and a dashboard smoke test
+- 🧪 **Tests** — 92 offline tests (mocked LLM) covering retry logic, schema validation, hybrid scoring, the agent loop, the multi-agent pipeline, the verifier, gold-set building, eval metrics, and a dashboard smoke test
 
 ---
 
@@ -79,8 +82,8 @@ traces/     Runtime agent traces (git-ignored)
 
 ```bash
 # Clone
-git clone https://github.com/Mahika-raj/agentic-research-assistant.git
-cd agentic-research-assistant
+git clone https://github.com/Mahika-raj/Agentic-Research-Assistant.git
+cd Agentic-Research-Assistant
 
 # Install dependencies
 uv sync
@@ -201,13 +204,15 @@ uv run streamlit run dashboard/app.py
 
 Tabs: **Ask** (single or multi-agent, with tool-call steps), **Retrieval explorer** (combined, dense and BM25 scores per chunk), **Traces**, **Evals** (alpha sweep chart, run-vs-run comparison, agent metrics) and **Human review** (rate eval answers 1–5, saved to `evals/results/human_reviews.jsonl`). Everything except Ask works without an API key.
 
+**Hosted version:** [research-assistant-mahika.streamlit.app](https://research-assistant-mahika.streamlit.app). When the `APP_PASSWORD` secret is set (as it is on the hosted app), the dashboard runs in demo mode: the writer and checker models and the data paths are fixed, Traces and Evals read a committed snapshot of real runs in `demo/`, and Ask is unlocked only with the password, because every question spends API credit.
+
 ### Run tests
 
 ```bash
 uv run pytest
 ```
 
-87 tests, all passing, no API key needed.
+92 tests, all passing, no API key needed.
 
 ---
 
@@ -218,7 +223,7 @@ A few choices worth calling out:
 - **fastembed over sentence-transformers** — Avoids the PyTorch dependency, which had no Python 3.13 macOS wheel at build time. fastembed uses ONNX runtime and produces identical 384-dim vectors from the same model.
 - **Independent min-max normalization for hybrid scoring** — Dense and sparse scores live on incomparable scales. Normalizing within each retrieval pool before alpha-weighting yields stable combined rankings.
 - **Two chunking strategies behind a config dataclass** — Lets the eval harness (Phase 5) compare them empirically rather than picking one upfront.
-- **JSONL tracing from day one** — Every LLM call and every agent turn writes a line. Makes the future dashboard trivial — it just reads the log files.
+- **JSONL tracing from day one** — Every LLM call and every agent turn writes a line. That made the dashboard simple: it just reads the log files.
 - **Mocked tests for the LLM client** — Tests verify retry behavior, schema validation, and tracing without hitting the API. Fast, deterministic, and free to run.
 - **Manual agent loop over the Messages API** — The loop lives in `src/agents/agent.py` rather than an SDK runner, so every step, tool call and token count is captured in traces and the tool budget can force a final answer.
 - **Verifier as a separate agent on a separate model** — The writer (Sonnet 4.6) and checker (Opus 5.5) are different models, so a mistake the writer is prone to is less likely to be waved through by a judge with the same tendencies. The checker sees only the cited papers' text, never the writer's reasoning, and a deterministic n-gram check confirms the judge's quotes exist (tolerant of PDF spacing noise), so it cannot invent support.
@@ -236,7 +241,7 @@ A few choices worth calling out:
 - [x] Verifier agent for claim-level faithfulness
 - [ ] Hand-check the gold set and a sample of verifier verdicts
 - [ ] Grow the corpus to 1,000+ papers with overlapping topics
-- [ ] Push a deployable demo (small VPS or Hugging Face Space)
+- [x] Deploy a hosted demo ([Streamlit Community Cloud](https://research-assistant-mahika.streamlit.app))
 
 ---
 
