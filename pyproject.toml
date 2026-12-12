@@ -17,6 +17,7 @@ dependencies = [
     "tqdm",
     "onnxruntime<=1.23.2",
     "rank-bm25",
+    "streamlit>=1.68.0",
 ]
 
 [build-system]

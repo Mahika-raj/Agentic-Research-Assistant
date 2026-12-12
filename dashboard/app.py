@@ -1,0 +1,367 @@
+"""Streamlit dashboard: ask questions, explore retrieval, inspect traces, compare evals, review answers.
+
+    uv run streamlit run dashboard/app.py
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+# Streamlit puts dashboard/ on sys.path, not the project root.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import pandas as pd  # noqa: E402
+import streamlit as st  # noqa: E402
+from dotenv import load_dotenv  # noqa: E402
+
+from src.agents.factory import AgentConfig, build_multi_agent, build_single_agent  # noqa: E402
+from src.agents.tools import PaperStore  # noqa: E402
+from src.agents.tracing import AGENT_TRACE_FILE, LLM_TRACE_FILE, read_jsonl  # noqa: E402
+from src.evals.storage import HumanReview, ResultsStore, SavedRun  # noqa: E402
+
+# Categorical slots 1-3 of the reference palette, assigned in fixed order.
+SERIES_COLORS = ["#257de0", "#f47230", "#00b894"]
+
+load_dotenv(PROJECT_ROOT / ".env")
+st.set_page_config(page_title="Agentic Research Assistant", page_icon="🔬", layout="wide")
+
+
+# ---------------------------------------------------------------------------
+# Cached resources
+# ---------------------------------------------------------------------------
+
+@st.cache_resource(show_spinner="Loading agent…")
+def get_agent(mode: str, model: str, metadata: str, parsed: str, traces: str) -> Any:
+    config = AgentConfig(
+        model=model, metadata_path=Path(metadata), parsed_dir=Path(parsed), traces_dir=Path(traces)
+    )
+    return build_single_agent(config) if mode == "single" else build_multi_agent(config)
+
+
+@st.cache_resource
+def get_store(metadata: str, parsed: str) -> PaperStore:
+    return PaperStore(metadata_path=Path(metadata), parsed_dir=Path(parsed))
+
+
+def run_search(query: str, k: int, alpha: float) -> list[Any]:
+    from src.rag.search import search
+
+    return search(query, k=k, alpha=alpha)
+
+
+def has_credentials() -> bool:
+    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+
+def title_of(store: PaperStore, arxiv_id: str) -> str:
+    meta = store.get_metadata(arxiv_id)
+    return meta.title if meta else ""
+
+
+def show_sources(store: PaperStore, sources: list[str]) -> None:
+    if not sources:
+        st.caption("No sources.")
+        return
+    st.markdown("\n".join(f"- `{aid}` — {title_of(store, aid)}" for aid in sources))
+
+
+def show_steps(steps: list[dict[str, Any]]) -> None:
+    for step in steps:
+        calls = step.get("tool_calls", [])
+        label = f"Step {step['iteration']}: " + (
+            ", ".join(c["name"] for c in calls) if calls else "answer"
+        )
+        with st.expander(label):
+            if step.get("text"):
+                st.markdown(step["text"])
+            for c in calls:
+                st.markdown(f"**{c['name']}** `{c['input']}` · {c['latency_s']:.2f}s"
+                            + (" · ⚠️ error" if c["is_error"] else ""))
+                st.code(c["output"][:3000], language=None)
+
+
+# ---------------------------------------------------------------------------
+# Sidebar — all paths are configured here and passed down
+# ---------------------------------------------------------------------------
+
+with st.sidebar:
+    st.header("Settings")
+    model = st.text_input("Model", AgentConfig.model, key="model")
+    metadata_path = st.text_input("Metadata file", "data/raw/metadata.jsonl", key="metadata_path")
+    parsed_dir = st.text_input("Parsed papers dir", "data/parsed", key="parsed_dir")
+    traces_dir = st.text_input("Traces dir", "traces", key="traces_dir")
+    results_dir = st.text_input("Eval results dir", "evals/results", key="results_dir")
+
+store = get_store(metadata_path, parsed_dir)
+results = ResultsStore(results_dir)
+
+st.title("🔬 Agentic Research Assistant")
+tab_ask, tab_search, tab_traces, tab_evals, tab_review = st.tabs(
+    ["💬 Ask", "🔍 Retrieval explorer", "🧵 Traces", "📊 Evals", "📝 Human review"]
+)
+
+# ---------------------------------------------------------------------------
+# Ask
+# ---------------------------------------------------------------------------
+
+with tab_ask:
+    mode = st.radio("Mode", ["single", "multi"], horizontal=True,
+                    format_func=lambda m: "Single agent" if m == "single" else "Multi-agent pipeline")
+    question = st.text_area("Question", placeholder="How do recent papers defend against malicious fine-tuning?")
+    if not has_credentials():
+        st.info("Set ANTHROPIC_API_KEY in .env to ask questions. The other tabs work without it.")
+    if st.button("Ask", type="primary", disabled=not (question.strip() and has_credentials())):
+        agent = get_agent(mode, model, metadata_path, parsed_dir, traces_dir)
+        with st.spinner("Researching…"):
+            result = agent.run(question.strip())
+        st.markdown(result.answer or "_No answer returned._")
+        st.subheader("Sources")
+        show_sources(store, result.sources)
+
+        from src.agents.tracing import to_jsonable
+
+        data = to_jsonable(result)
+        if mode == "single":
+            st.caption(
+                f"{result.tool_call_count} tool calls · {result.input_tokens}/{result.output_tokens} "
+                f"tokens in/out · {result.latency_s:.1f}s · stop: {result.stop_reason}"
+            )
+            show_steps(data["steps"])
+        else:
+            t = result.timings
+            st.caption(f"plan {t.plan_s:.1f}s · research {t.research_s:.1f}s · "
+                       f"analysis {t.analysis_s:.1f}s · writing {t.writing_s:.1f}s")
+            with st.expander("Research plan"):
+                for sub in result.plan.sub_questions:
+                    st.markdown(f"- **{sub.question}** — {sub.rationale}")
+            for r in data["research"]:
+                with st.expander(f"Researcher: {r['question']}"):
+                    st.markdown(r["answer"])
+                    show_steps(r["steps"])
+            with st.expander("Analyst report"):
+                st.json(data["analysis"])
+
+# ---------------------------------------------------------------------------
+# Retrieval explorer
+# ---------------------------------------------------------------------------
+
+with tab_search:
+    c1, c2, c3 = st.columns([4, 1, 2])
+    query = c1.text_input("Query", key="search_query")
+    k = c2.number_input("k", 1, 50, 10)
+    alpha = c3.slider("alpha (0 = BM25 only, 1 = dense only)", 0.0, 1.0, 0.5, 0.05)
+    if query.strip():
+        hits = run_search(query.strip(), int(k), float(alpha))
+        if not hits:
+            st.warning("No results. Is the Qdrant index built? (`uv run python -m src.rag.index build`)")
+        else:
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "rank": i,
+                            "arxiv_id": h.arxiv_id,
+                            "title": h.metadata.get("title") or title_of(store, h.arxiv_id),
+                            "section": h.section,
+                            "combined": round(h.score, 3),
+                            "dense (raw)": round(h.dense_score, 3),
+                            "bm25 (raw)": round(h.sparse_score, 3),
+                        }
+                        for i, h in enumerate(hits, start=1)
+                    ]
+                ),
+                hide_index=True,
+                width="stretch",
+            )
+            for i, h in enumerate(hits, start=1):
+                with st.expander(f"{i}. {h.arxiv_id} · {h.section} · {h.score:.3f}"):
+                    st.write(h.text)
+
+# ---------------------------------------------------------------------------
+# Traces
+# ---------------------------------------------------------------------------
+
+with tab_traces:
+    runs = read_jsonl(Path(traces_dir) / AGENT_TRACE_FILE)
+    calls = read_jsonl(Path(traces_dir) / LLM_TRACE_FILE)
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Agent runs", len(runs))
+    m2.metric("LLM calls", len(calls))
+    m3.metric("Input tokens", f"{sum(c['tokens']['input'] for c in calls):,}")
+    m4.metric("Output tokens", f"{sum(c['tokens']['output'] for c in calls):,}")
+
+    if calls:
+        st.subheader("LLM call latency")
+        lat = pd.DataFrame(
+            {"time": pd.to_datetime([c["timestamp"] for c in calls]), "latency (s)": [c["latency_s"] for c in calls]}
+        ).set_index("time")
+        st.line_chart(lat, color=SERIES_COLORS[0], y_label="seconds")
+
+    if runs:
+        st.subheader("Agent runs")
+        table = pd.DataFrame(
+            [
+                {
+                    "timestamp": r["timestamp"],
+                    "kind": r["kind"],
+                    "run_id": r["run_id"],
+                    "question": r["result"]["question"],
+                    "latency (s)": r["result"]["latency_s"],
+                    "sources": len(r["result"]["sources"]),
+                }
+                for r in reversed(runs)
+            ]
+        )
+        st.dataframe(table, hide_index=True, width="stretch")
+        chosen = st.selectbox("Inspect run", table["run_id"].tolist())
+        run = next(r for r in runs if r["run_id"] == chosen)["result"]
+        st.markdown(f"**Q:** {run['question']}")
+        st.markdown(run["answer"])
+        show_sources(store, run["sources"])
+        if "steps" in run:
+            show_steps(run["steps"])
+        else:
+            for r in run["research"]:
+                with st.expander(f"Researcher: {r['question']}"):
+                    st.markdown(r["answer"])
+                    show_steps(r["steps"])
+    elif not calls:
+        st.info("No traces yet. Ask a question or run `uv run python -m src.agents.run \"...\"`.")
+
+# ---------------------------------------------------------------------------
+# Evals
+# ---------------------------------------------------------------------------
+
+
+def _run_label(run: SavedRun) -> str:
+    return f"{run.path.name}  ({run.meta.get('n_examples', run.meta.get('mode', ''))})"
+
+
+def _retrieval_rows(run: SavedRun) -> pd.DataFrame:
+    reports = run.report if isinstance(run.report, list) else [run.report]
+    return pd.DataFrame(
+        [
+            {
+                "alpha": rep["alpha"],
+                "P@k": rep["overall"]["precision_at_k"],
+                "Hit@k": rep["overall"]["hit_at_k"],
+                "MRR": rep["overall"]["mrr"],
+                "R@k": rep["overall"]["recall_at_k"],
+                "p50 ms": rep["overall"]["latency_p50_s"] * 1000,
+                "p95 ms": rep["overall"]["latency_p95_s"] * 1000,
+            }
+            for rep in reports
+        ]
+    )
+
+
+with tab_evals:
+    retrieval_runs = results.list_runs("retrieval_sweep") + results.list_runs("retrieval")
+    agent_runs = results.list_runs("agent")
+    if not retrieval_runs and not agent_runs:
+        st.info("No eval results yet. Run `uv run python -m src.evals.run`.")
+
+    if retrieval_runs:
+        st.subheader("Retrieval")
+        chosen = st.selectbox("Run", retrieval_runs, format_func=_run_label, key="ret_run")
+        df = _retrieval_rows(chosen)
+        st.caption(f"k = {chosen.meta.get('k')} · dataset = {chosen.meta.get('dataset')}")
+        if len(df) > 1:
+            st.line_chart(df.set_index("alpha")[["P@k", "Hit@k", "MRR"]],
+                          color=SERIES_COLORS, x_label="alpha (dense weight)", y_label="score")
+        st.dataframe(df.round(3), hide_index=True, width="stretch")
+
+        if len(retrieval_runs) > 1:
+            with st.expander("Compare two runs"):
+                a_run = st.selectbox("Run A", retrieval_runs, format_func=_run_label, key="cmp_a")
+                b_run = st.selectbox("Run B", retrieval_runs, index=1, format_func=_run_label, key="cmp_b")
+                merged = _retrieval_rows(a_run).merge(
+                    _retrieval_rows(b_run), on="alpha", suffixes=(" A", " B")
+                )
+                for metric in ("P@k", "Hit@k", "MRR"):
+                    merged[f"Δ {metric}"] = merged[f"{metric} B"] - merged[f"{metric} A"]
+                st.dataframe(merged.round(3), hide_index=True, width="stretch")
+
+    if agent_runs:
+        st.subheader("Agent")
+        chosen_agent = st.selectbox("Run", agent_runs, format_func=_run_label, key="agent_run")
+        rep = chosen_agent.report
+        s = rep["overall"]
+        cols = st.columns(5)
+        cols[0].metric("Source recall", f"{s['source_recall']:.2f}")
+        cols[1].metric("Citation rate", f"{s['citation_rate']:.2f}")
+        cols[2].metric("Answer consistency", f"{s['answer_consistency']:.2f}")
+        cols[3].metric("Latency p50 / p95", f"{s['latency_p50_s']:.1f}s / {s['latency_p95_s']:.1f}s")
+        cols[4].metric("Errors", f"{s['n_errors']} / {s['n_runs']}")
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "question": q["question"],
+                        "expected": ", ".join(q["expected_ids"]),
+                        "source recall": q["source_recall"],
+                        "citation rate": q["citation_rate"],
+                        "answer consistency": q["answer_consistency"],
+                        "source consistency": q["source_consistency"],
+                        "mean latency (s)": q["latency_mean_s"],
+                    }
+                    for q in rep["questions"]
+                ]
+            ).round(3),
+            hide_index=True,
+            width="stretch",
+        )
+
+# ---------------------------------------------------------------------------
+# Human review
+# ---------------------------------------------------------------------------
+
+with tab_review:
+    agent_runs = results.list_runs("agent")
+    if not agent_runs:
+        st.info("Human review rates answers from agent eval runs. Run "
+                "`uv run python -m src.evals.run agent` first.")
+    else:
+        review_run = st.selectbox("Eval run", agent_runs, format_func=_run_label, key="review_run")
+        questions = review_run.report["questions"]
+        q_idx = st.selectbox("Question", range(len(questions)),
+                             format_func=lambda i: questions[i]["question"][:120], key="review_q")
+        q = questions[q_idx]
+        run_idx = st.radio("Run", range(len(q["runs"])), horizontal=True,
+                           format_func=lambda i: f"#{i + 1}", key="review_r")
+        agent_run = q["runs"][run_idx]
+        if agent_run.get("error"):
+            st.error(agent_run["error"])
+        else:
+            st.markdown(agent_run["answer"])
+            show_sources(store, agent_run["sources"])
+
+        with st.form("review_form", clear_on_submit=True):
+            rating = st.slider("Rating (1 = wrong or unsupported, 5 = accurate and well cited)", 1, 5, 3)
+            notes = st.text_area("Notes")
+            reviewer = st.text_input("Reviewer")
+            if st.form_submit_button("Save review"):
+                results.add_review(
+                    HumanReview(
+                        run_file=review_run.path.name,
+                        question=q["question"],
+                        run_index=int(run_idx),
+                        rating=rating,
+                        notes=notes,
+                        reviewer=reviewer,
+                    )
+                )
+                st.success("Saved.")
+
+        reviews = [r for r in results.load_reviews() if r.run_file == review_run.path.name]
+        if reviews:
+            st.metric("Mean rating for this run", f"{sum(r.rating for r in reviews) / len(reviews):.2f}",
+                      help=f"{len(reviews)} reviews")
+            st.dataframe(pd.DataFrame([r.model_dump() for r in reviews]), hide_index=True,
+                         width="stretch")
