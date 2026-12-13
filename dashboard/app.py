@@ -29,6 +29,7 @@ from src.agents.factory import (  # noqa: E402
 )
 from src.agents.tools import PaperStore  # noqa: E402
 from src.agents.tracing import AGENT_TRACE_FILE, LLM_TRACE_FILE, read_jsonl  # noqa: E402
+from src.evals.agent_eval import cited_ids  # noqa: E402
 from src.evals.storage import HumanReview, ResultsStore, SavedRun  # noqa: E402
 
 from dashboard.style import footer_html, header_html, intro_html, page_css  # noqa: E402
@@ -387,7 +388,40 @@ with tab_traces:
 
 
 def _run_label(run: SavedRun) -> str:
+    if run.kind == "agent":
+        mode = "team" if run.meta.get("mode") == "multi" else run.meta.get("mode", "")
+        return f"{run.path.name}  ({mode} · {Path(str(run.meta.get('dataset', ''))).stem})"
     return f"{run.path.name}  ({run.meta.get('n_examples', run.meta.get('mode', ''))})"
+
+
+def _dumbbell(df: pd.DataFrame, arms: list[str], x_title: str) -> alt.LayerChart:
+    """One row per item: a line between two scores, a dot for each arm (arms[0] -> arms[1])."""
+    wide = df.pivot(index=["item", "question"], columns="arm", values="score").reset_index()
+    y = alt.Y("item:N", title=None, sort=list(df["item"].unique()))
+    low = max(0.0, round(float(df["score"].min()) - 0.05, 2))
+    x_scale = alt.Scale(domain=[low, 1.0])
+    rule = alt.Chart(wide).mark_rule(strokeWidth=2, color="rgba(255,255,255,0.25)").encode(
+        y=y, x=alt.X(f"{arms[0]}:Q", scale=x_scale, title=x_title), x2=f"{arms[1]}:Q"
+    )
+    dots = alt.Chart(df).mark_circle(size=110, opacity=1, stroke="#0e0e0e", strokeWidth=2).encode(
+        y=y,
+        x=alt.X("score:Q", scale=x_scale),
+        color=alt.Color("arm:N", scale=alt.Scale(domain=arms, range=SERIES_COLORS[:2]),
+                        legend=alt.Legend(orient="top", title=None)),
+        tooltip=["item:N", "question:N", "arm:N", alt.Tooltip("score:Q", format=".2f")],
+    )
+    return (rule + dots).properties(height=36 * df["item"].nunique() + 90)
+
+
+def _mode_comparison(agent_runs: list[SavedRun]) -> tuple[SavedRun, SavedRun] | None:
+    """The newest single and team runs on the same mode-comparison question set."""
+    latest: dict[str, SavedRun] = {}
+    for run in agent_runs:  # newest first
+        if "mode_comparison" in str(run.meta.get("dataset", "")):
+            latest.setdefault(run.meta.get("mode", ""), run)
+    if "single" in latest and "multi" in latest:
+        return latest["single"], latest["multi"]
+    return None
 
 
 def _retrieval_rows(run: SavedRun) -> pd.DataFrame:
@@ -410,11 +444,13 @@ def _retrieval_rows(run: SavedRun) -> pd.DataFrame:
 
 with tab_evals:
     st.markdown(intro_html(
-        "Retrieval quality across alpha, and agent quality on a 70-question gold set that includes questions the "
-        "papers cannot answer. Faithfulness is the share of claims the verifier found fully supported."
+        "Retrieval quality across alpha, agent quality on a 70-question gold set that includes questions the "
+        "papers cannot answer, and ablations: single agent vs team, and the verifier switched off vs on. "
+        "Faithfulness is the share of claims the verifier found fully supported."
     ), unsafe_allow_html=True)
     retrieval_runs = results.list_runs("retrieval_sweep") + results.list_runs("retrieval")
     agent_runs = results.list_runs("agent")
+    ablation_runs = results.list_runs("verifier_ablation")
     if not retrieval_runs and not agent_runs:
         st.info("No eval results yet. Run `uv run python -m src.evals.run`.")
 
@@ -457,7 +493,9 @@ with tab_evals:
 
     if agent_runs:
         st.subheader("Agent")
-        chosen_agent = st.selectbox("Run", agent_runs, format_func=_run_label, key="agent_run")
+        # Default to the newest run on the topical gold set, the headline eval.
+        default = next((i for i, r in enumerate(agent_runs) if "topical_gold" in str(r.meta.get("dataset", ""))), 0)
+        chosen_agent = st.selectbox("Run", agent_runs, index=default, format_func=_run_label, key="agent_run")
         rep = chosen_agent.report
         s = rep["overall"]
         st.caption(f"mode = {rep['mode']} · {s['n_questions']} questions × {rep['runs_per_question']} runs · "
@@ -501,6 +539,78 @@ with tab_evals:
             hide_index=True,
             width="stretch",
         )
+
+    comparison = _mode_comparison(agent_runs)
+    if comparison or ablation_runs:
+        st.subheader("Ablations")
+
+    if comparison:
+        single_run, team_run = comparison
+        st.markdown("##### Single agent vs team")
+        st.caption("The same questions in both modes, each answer graded by the same independent checker "
+                   f"({single_run.meta.get('verifier_model')}). One run per question, so read it as a first look.")
+
+        def _mode_row(run: SavedRun) -> dict[str, Any]:
+            s = run.report["overall"]
+            found = total = 0
+            for q in run.report["questions"]:
+                expected = set(q["expected_ids"])
+                for r in q["runs"][:1]:
+                    found += len(expected & set(r.get("cited") or cited_ids(r.get("answer") or "")))
+                    total += len(expected)
+            return {
+                "Expected papers cited": f"{found} / {total}",
+                "Faithfulness": f"{s['faithfulness']:.2f}",
+                "Unsupported claims": f"{s['unsupported_claim_rate']:.1%}",
+                "Latency p50": f"{s['latency_p50_s']:.0f} s",
+                "Tool calls per answer": f"{s['mean_tool_calls']:.0f}",
+            }
+
+        st.dataframe(
+            pd.DataFrame({"Single agent": _mode_row(single_run), "Team": _mode_row(team_run)}),
+            width="stretch",
+        )
+        per_q = pd.DataFrame(
+            [
+                {"item": f"Q{i + 1}", "question": q["question"], "arm": arm, "score": q["faithfulness"]}
+                for arm, run in (("Single agent", single_run), ("Team", team_run))
+                for i, q in enumerate(run.report["questions"])
+                if q.get("faithfulness") is not None
+            ]
+        )
+        if not per_q.empty:
+            st.altair_chart(_dumbbell(per_q, ["Single agent", "Team"], "faithfulness per question"), width="stretch")
+
+    if ablation_runs:
+        ab = ablation_runs[0]
+        rep_ab = ab.report
+        off, on = rep_ab["off"], rep_ab["on"]
+        st.markdown("##### Verifier off vs on")
+        st.caption(
+            f"Off = the agent's own answer. On = the answer after the verifier ({ab.meta.get('fixer_model')}) "
+            f"rewrites unsupported or overreaching claims. Both graded by a judge that wrote neither "
+            f"({ab.meta.get('judge_model')}). {rep_ab['n_improved']} of {rep_ab['n_answers']} answers improved."
+        )
+        cols = st.columns(4)
+        cols[0].metric("Faithfulness, on", f"{on['mean_faithfulness']:.2f}",
+                       delta=f"{on['mean_faithfulness'] - off['mean_faithfulness']:+.2f} vs off ({off['mean_faithfulness']:.2f})")
+        unsup_off = off["verdicts"].get("unsupported", 0) + off["verdicts"].get("no_citation", 0)
+        unsup_on = on["verdicts"].get("unsupported", 0) + on["verdicts"].get("no_citation", 0)
+        cols[1].metric("Unsupported claims, on", f"{unsup_on} of {on['n_claims']}",
+                       delta=f"{unsup_on - unsup_off:+d} vs off", delta_color="inverse")
+        cols[2].metric("Claims, on", f"{on['n_claims']}", delta=f"{on['n_claims'] - off['n_claims']:+d} vs off",
+                       delta_color="off", help="If the rewrite only deleted claims, this would fall")
+        cols[3].metric("Words per answer, on", f"{on['mean_words']:.0f}",
+                       delta=f"{(on['mean_words'] - off['mean_words']) / off['mean_words']:+.0%} vs off",
+                       delta_color="off")
+        per_a = pd.DataFrame(
+            [
+                {"item": f"A{i + 1}", "question": r["question"], "arm": arm, "score": r[key]["faithfulness"]}
+                for i, r in enumerate(rep_ab["rows"])
+                for arm, key in (("Verifier off", "off"), ("Verifier on", "on"))
+            ]
+        )
+        st.altair_chart(_dumbbell(per_a, ["Verifier off", "Verifier on"], "faithfulness per answer"), width="stretch")
 
 # ---------------------------------------------------------------------------
 # Human review

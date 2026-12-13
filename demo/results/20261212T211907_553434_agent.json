@@ -1,0 +1,183 @@
+{
+  "kind": "agent",
+  "created_at": "2026-12-12T21:19:07.553434+00:00",
+  "meta": {
+    "model": "claude-sonnet-4-6",
+    "mode": "single",
+    "dataset": "evals/datasets/mode_comparison.jsonl",
+    "seed": 0,
+    "temperature": 0.0,
+    "verify": true,
+    "verifier_model": "claude-opus-5-5"
+  },
+  "report": {
+    "mode": "single",
+    "runs_per_question": 1,
+    "overall": {
+      "n_questions": 3,
+      "n_runs": 3,
+      "n_errors": 0,
+      "source_recall": 1.0,
+      "citation_rate": 1.0,
+      "answer_consistency": 1.0,
+      "source_consistency": 1.0,
+      "latency_p50_s": 62.9965,
+      "latency_p95_s": 72.69031,
+      "mean_input_tokens": 64086.666666666664,
+      "mean_output_tokens": 2779.0,
+      "mean_tool_calls": 13.333333333333334,
+      "faithfulness": 0.8666666666666667,
+      "unsupported_claim_rate": 0.013333333333333334,
+      "revised_rate": 1.0,
+      "n_verified": 3,
+      "correct_abstention_rate": null,
+      "false_abstention_rate": null
+    },
+    "questions": [
+      {
+        "question": "What does this corpus say about quantizing large language models: the methods proposed, and the risks or side effects quantization introduces?",
+        "expected_ids": [
+          "2605.15152",
+          "2605.15138",
+          "2605.14929",
+          "2605.14844"
+        ],
+        "answerable": true,
+        "runs": [
+          {
+            "answer": "Here is a comprehensive synthesis of what the corpus says about quantizing large language models \u2014 covering both the methods proposed and the risks or side effects introduced.\n\n---\n\n## Quantizing Large Language Models: Methods & Risks\n\n### 1. Why Quantization Is Used\n\nQuantization has become the standard final step before deploying LLMs. 4-bit formats (NF4, GPTQ, AWQ) reduce memory by 4\u00d7 and inference cost by 2\u20133\u00d7, enabling deployment on consumer GPUs and edge devices [2605.15138]. The core trade-off is always between compression ratio and model quality.\n\n---\n\n### 2. Methods Proposed\n\nThe corpus covers a rich landscape of quantization approaches, from simple zero-shot methods to sophisticated hardware-aware systems.\n\n#### A. Zero-Shot (Round-to-Nearest) Quantization\nThe simplest family: each group of weights is scaled and statically rounded to the nearest representable value. Examples include **LLM.int8()**, **NF4**, and **FP4**. These are computationally efficient and widely supported (e.g., in HuggingFace Transformers), but often incur larger performance degradation than optimization-based methods [2605.15152].\n\n#### B. Optimization-Based Quantization\nThese methods actively minimize quantization error:\n- **Data-independent** methods (e.g., **HQQ**, **SINQ**) optimize quantized weights to minimize reconstruction error relative to the full-precision weights.\n- **Data-dependent** methods (e.g., **GPTQ**, **AWQ**) use a small calibration dataset to minimize activation reconstruction error. GPTQ uses column-wise quantization with Hessian-based error compensation; AWQ identifies salient weight channels via activation statistics and applies per-channel scaling before quantization [2605.15152, 2605.14844].\n\n#### C. Scaled Outer Product (SOP) \u2014 Hardware-Aware PTQ\nThe paper [2605.14929] proposes **SOP**, a post-training quantization methodology designed for near-lossless fidelity at **4.5\u20136 bits per weight** on hardware with per-layer LUT decode. Key innovations include:\n- **Per-layer pair search** over fixed and dynamic codebook pairs (NF4, BOF4, Split87, SH4, and data-adaptive DD4), selected by a per-block bit.\n- **Activation-weighted cosine similarity (ACos)** to better predict downstream perplexity than per-element error.\n- **Multiple-choice knapsack (MCKP) allocator** that, given a global bits-per-weight budget, promotes sensitive layers to higher precision.\n- **Outlier extraction (OPQ)** and **sparse residual correction** for dominant reconstruction errors.\n- A new **hardware-efficient LUT output format (HIF)** to improve performance, energy, and cost.\n\nThe recommended FP6 operating point (6.5 bpw) achieves *lower* weight reconstruction error than conventional FP8 (8.0 bpw) at 1.5 bpw lower storage cost [2605.14929].\n\n#### D. XFP \u2014 Quality-Targeted Adaptive Codebook Quantization\nThe paper [2605.14844] proposes **XFP**, which inverts the conventional workflow: instead of the operator choosing a bit-width and accepting whatever quality results, **the operator specifies reconstruction quality floors** (per-channel cosine similarity thresholds), and XFP automatically determines codebook size, outlier budget, and packing per layer \u2014 with no Hessian, no calibration data, and no manual bit-width selection.\n\nKey design elements:\n- Each weight matrix is decomposed into a **sparse fp16 outlier residual** and a **dense sub-byte index tensor** into a per-group learned codebook.\n- Two storage modes: **V2** (per-channel Lloyd codebook) and **V2a** (shared library of L=32 codebooks per layer).\n- **The H-Process**: a quality-driven iteration over two cosine thresholds that fits a 397B MoE model (Qwen3.5-397B-A17B) into 2\u00d796 GB at ~3.4 effective bits, achieving 100.9 tok/s decode and 66.72% GSM8K accuracy \u2014 exceeding INT4 with expert pruning on memory, throughput, and accuracy simultaneously [2605.14844].\n\nXFP explicitly addresses three structural problems in existing approaches: (P1) the **outlier problem** (heavy-tailed weight distributions degrade linear quantization), (P2) the **MoE heterogeneity problem** (different experts need different precision), and (P3) the **codebook-storage problem** (per-channel codebooks can exhaust GPU shared memory) [2605.14844].\n\n---\n\n### 3. Risks and Side Effects of Quantization\n\nThe corpus identifies several serious and sometimes underappreciated risks:\n\n#### A. Security Risk: Quantization-Conditioned Attacks (Outlier Injection)\nThe paper [2605.15152] introduces the first attack that works across a *broad range* of practical quantization methods, including GPTQ, AWQ, and GGUF I-quants. The attack exploits a fundamental shared property: **if a weight group contains a sufficiently large outlier, all other weights in the group are rounded to zero** after quantization.\n\nThe attack procedure:\n1. An adversary **injects outlier values** into specific weight blocks of a model.\n2. A **dual-objective fine-tuning** is applied: one objective embeds malicious behavior in the quantized (sparsified) version; the other hides the attack in the full-precision version.\n3. The model is shared on a platform (e.g., HuggingFace) looking completely benign in full precision.\n4. When a user downloads and quantizes it locally, **the attack is activated**.\n\nThis is alarming because prior attacks only worked on simple zero-shot methods. This work shows that **even sophisticated optimization-based quantizers (GPTQ, AWQ) are now vulnerable**, meaning an adversary can target essentially all common quantization types at once [2605.15152].\n\n#### B. Safety Risk: Quantization Reverses Machine Unlearning\nThe paper [2605.15138] documents a **systematic dual failure** of machine unlearning under quantization:\n- **Gradient-based unlearning methods** (e.g., gradient ascent, NPO, SimNPO) achieve meaningful forgetting in full precision (BF16), but 4-bit NF4 post-training quantization *reverses* the forgetting \u2014 with PTQ recovery gaps of **+0.06 to +0.07** accuracy on hazardous knowledge benchmarks (e.g., WMDP-bio). Prior work reported up to **83% recovery** of forgotten knowledge after quantization.\n- **Methods that survive quantization** (e.g., preference optimization) do so only by barely changing the model \u2014 reducing forget-set accuracy by only ~1.6 pp on average, within measurement variance.\n\nThe **root cause** is structural: for a model like Llama-3.1-8B (~8 billion parameters), even large-norm gradient updates produce per-parameter changes of order 10\u207b\u2076, far below the NF4 quantization bin width of ~8.4\u00d710\u207b\u2074. These updates are **silently erased** when the model is quantized [2605.15138].\n\nThe proposed fix, **MANSU** (Mechanistic-Aligned Null-Space Unlearning), addresses this by: (1) using causal circuit attribution (EAP-IG) to localize the ~3.2% of parameters causally responsible for the targeted knowledge; (2) projecting updates into the null space of the retain-set Fisher Information within that circuit; and (3) applying a **per-parameter magnitude floor** that guarantees every update clears the NF4 bin width \u2014 making erasure permanent under quantization by construction [2605.15138].\n\n#### C. Quality Degradation from Uniform Codebooks\nEven without adversarial intent, quantization introduces quality loss. XFP's analysis shows that applying the same codebook to every layer is fundamentally flawed: a weight distribution with outliers at **49\u03c3** (observed in GLM-4.7-Flash attention) and a tight Gaussian distribution (in the same model's routed experts) receive the same codebook. The outlier-dominated layer wastes most of its representational budget on a range containing only 0.3% of its weights [2605.14844].\n\n#### D. Hardware-Specific Limitations\nXFP also identifies practical hardware risks: on workstation-class Blackwell GPUs (SM120, 99 KB SMEM/CTA), per-channel codebooks cap the activation-row cache and force an early split-K, limiting reachable model size. This is a direct consequence of the per-CTA shared-memory ceiling being less than half that of data-center silicon [2605.14844].\n\n---\n\n### Summary Table\n\n| Paper | Focus | Key Contribution | Key Risk Identified |\n|---|---|---|---|\n| [2605.14929] | Hardware-aware PTQ | SOP: per-layer codebook search, MCKP allocator, FP6 beats FP8 | \u2014 |\n| [2605.14844] | Quality-targeted PTQ | XFP: operator sets quality floors, adaptive codebooks, H-Process for 397B MoE | Uniform codebooks waste budget on outlier-dominated layers |\n| [2605.15152] | Security | Outlier injection attack works on GPTQ, AWQ, GGUF | Quantization can activate hidden malicious behavior |\n| [2605.15138] | Safety/Unlearning | MANSU: circuit-localized, floor-guaranteed unlearning | 4-bit PTQ reverses machine unlearning; hazardous knowledge recovers |",
+            "sources": [
+              "2605.14929",
+              "2605.15152",
+              "2605.15138",
+              "2605.14841",
+              "2605.15053",
+              "2605.14844",
+              "2605.15156"
+            ],
+            "cited": [
+              "2605.15138",
+              "2605.15152",
+              "2605.14844",
+              "2605.14929"
+            ],
+            "latency_s": 73.7674,
+            "input_tokens": 77853,
+            "output_tokens": 3352,
+            "tool_calls": 16,
+            "error": null,
+            "verification": {
+              "n_claims": 25,
+              "supported": 19,
+              "partially_supported": 6,
+              "unsupported": 0,
+              "no_citation": 0,
+              "faithfulness": 0.76,
+              "revised": true
+            },
+            "abstained": null
+          }
+        ],
+        "source_recall": 1.0,
+        "citation_rate": 1.0,
+        "abstention_rate": null,
+        "faithfulness": 0.76,
+        "answer_consistency": 1.0,
+        "source_consistency": 1.0,
+        "latency_mean_s": 73.7674
+      },
+      {
+        "question": "What approaches does this corpus take to analysing EEG and other brain-signal data, and what problems do they target?",
+        "expected_ids": [
+          "2605.15009",
+          "2605.14941",
+          "2605.14883",
+          "2605.14698",
+          "2605.14867"
+        ],
+        "answerable": true,
+        "runs": [
+          {
+            "answer": "Now I have a thorough picture of all five papers. Let me compile the comprehensive answer.\n\nHere is a structured overview of all the EEG and brain-signal papers in this corpus, covering their approaches and the problems they target:\n\n---\n\n## Brain-Signal Analysis in the Corpus: Approaches and Problems\n\nThe corpus contains **five papers** dealing with EEG or related neural signals. Together they span clinical diagnosis, real-time BCI, traumatic brain injury assessment, and large-scale benchmarking.\n\n---\n\n### 1. DeepTokenEEG \u2014 Alzheimer's Disease & Mild Cognitive Impairment Classification [2605.15009]\n\n**Problem:** Early, automated, non-invasive detection of Alzheimer's disease (AD) and mild cognitive impairment (MCI) from EEG, distinguishing them from other neurological conditions (frontotemporal dementia, Parkinson's disease, multiple sclerosis) and healthy controls.\n\n**Approach:** Inspired by NLP tokenisation, the paper proposes **DeepTokenEEG**, a lightweight (0.29 M parameters) deep-learning model that converts multi-channel EEG into *spatial and temporal tokens*, capturing AD-related biomarkers in both the time and frequency domains. The tokenisation strategy allows the model to learn long-range temporal dependencies while remaining robust to noise and generalisable across subjects. The model is trained on a combined dataset of 274 subjects (180 AD, 94 healthy controls) aggregated from five public datasets. It achieves up to 100% accuracy on specific frequency bands, outperforming prior state-of-the-art by 1.41\u201315.35% [2605.15009].\n\n---\n\n### 2. nASR \u2014 Real-Time EEG Artifact Removal for BCI [2605.14941]\n\n**Problem:** EEG signals are highly susceptible to artifacts (eye movements, muscle activity, electromagnetic interference), which degrade signal-to-noise ratio and impair downstream decoding. Traditional Artifact Subspace Reconstruction (ASR) is sensitive to its threshold parameter and may discard task-relevant neural features alongside artifacts.\n\n**Approach:** The paper proposes **nASR**, a novel end-to-end trainable Keras layer that reimagines artifact rejection as a *learnable process*. It introduces two trainable threshold parameters: *K* (governing artifact detection in principal-component variance space) and *L* (quantifying eigen-spread to identify the primary artifact-contributing channels). Crucially, nASR performs **channel-level** reconstruction rather than PC-space reconstruction, preserving clean channels untouched. By embedding artifact rejection directly into the neural network pipeline, nASR jointly optimises artifact removal and downstream decoding in a single training pass. Evaluated on motor-imagery data from BCI Competition IV Dataset 1, nASR variants consistently outperform traditional ASR while achieving a **6\u20138\u00d7 reduction in inference time**, making it suitable for real-time BCI [2605.14941].\n\n---\n\n### 3. BCI-Based mTBI Assessment (SynTec) \u2014 Mild Traumatic Brain Injury Diagnosis [2605.14883]\n\n**Problem:** Mild traumatic brain injury (mTBI) is prevalent but difficult to diagnose early. Oculomotor dysfunction is a known marker of mTBI, but no portable, field-deployable tool exists that combines neurophysiology with eye-movement assessment.\n\n**Approach:** The paper presents a multimodal framework integrating **EEG with augmented-reality (AR)-based Vestibular/Ocular Motor Screening (VOMS)** tasks. EEG signals are pre-processed via band-pass filtering and average referencing, then analysed using a **Redundant Discrete Wavelet Transform (RDWT)-driven deep neural framework**. RDWT coefficients are subjected to trainable zero-phase convolutional filtering, reconstructed via inverse RDWT, and decoded through 2D convolution layers and a **convolutional-LSTM**. Sliding-window predictions are validated with Pearson correlation (\u22650.5), and **Dynamic Time Warping (DTW)** is used to estimate subject-specific ocular response times. DTW-derived metrics revealed significant inter-subject differences across VOMS tasks; pursuit tasks were found most informative for distinguishing timing differences, while saccades showed anticipatory responses [2605.14883].\n\n---\n\n### 4. REALM \u2014 Real-Time LFP-Based Motor Decoding [2605.14867]\n\n**Problem:** Spike-based neural decoding for BCIs requires high sampling rates, consuming too much power and bandwidth for wireless implantable devices. Local field potentials (LFPs) are more practical but typically yield lower decoding accuracy and rely on non-causal (offline) architectures unsuitable for real-time use.\n\n**Approach:** REALM proposes a **retrospective distillation framework** for causal LFP decoding. The pipeline has three stages: (1) **Self-supervised pretraining** of a bidirectional Mamba-2 teacher model on 130 hours of multi-session LFP data using a *continuous masked autoencoding (CMAE)* objective, with data augmentation (channel dropout, amplitude jitter, Gaussian noise); (2) **Knowledge distillation** from the non-causal bidirectional teacher into a compact causal Mamba-2 student via a combined objective of representation alignment and task supervision; (3) **Per-session fine-tuning or zero-shot evaluation** on held-out behaviour decoding tasks (2D cursor velocity). A neural tokeniser with Efficient Channel Attention (ECA) and session-specific spatial embeddings handles cross-session adaptation. REALM achieves a new state-of-the-art for causal LFP-only decoding (R\u00b2 = 0.711), with a **2\u00d7 reduction in parameter count** and **10\u00d7 reduction in training time**, and is designed for deployment on edge hardware (e.g., NVIDIA Jetson Orin Nano) [2605.14867].\n\n---\n\n### 5. NeuroAtlas \u2014 Benchmarking EEG Foundation Models [2605.14698]\n\n**Problem:** EEG foundation models (FMs) promise unified, cross-domain representations, but existing evaluations use inconsistent datasets, metrics, and model families, making it unclear whether EEG-specific FMs actually outperform simpler alternatives or deliver real clinical utility.\n\n**Approach:** NeuroAtlas is the **largest EEG benchmark to date**, comprising 42 datasets and ~260,000 hours of EEG across four domains: **epilepsy** (seizure detection), **sleep medicine** (sleep staging, OSA diagnosis), **brain age estimation**, and **BCIs** (motor imagery, ERP, SSVEP). It evaluates 20 distinct models (29 size variants) from three families \u2014 EEG foundation models (e.g., BIOT, LaBraM, NeuroGPT, REVE), general-purpose time-series FMs, and task-specific supervised baselines \u2014 under a unified **frozen-encoder linear-probing** protocol. Evaluation goes beyond aggregate metrics to include clinically grounded measures: event-level sensitivity at fixed false-alarm rates (epilepsy), hypnogram-derived macrostructure (sleep), brain-age gap as a cognitive impairment marker (brain age), and non-neural confound analysis (BCI). Key findings: (i) EEG-specific FMs do **not** consistently outperform generic time-series FMs; (ii) model rankings shift substantially across datasets within the same domain; (iii) aggregate metrics (AUROC, accuracy) often fail to capture clinical usability [2605.14698].\n\n---\n\n### Summary Table\n\n| Paper | Signal Type | Core Approach | Target Problem |\n|---|---|---|---|\n| DeepTokenEEG [2605.15009] | Scalp EEG | NLP-style tokenisation + lightweight DNN | Alzheimer's / MCI classification |\n| nASR [2605.14941] | Scalp EEG | End-to-end trainable artifact subspace reconstruction | Real-time BCI artifact removal |\n| SynTec/RDWT [2605.14883] | Scalp EEG + EOG | RDWT + Conv-LSTM + DTW | Mild traumatic brain injury assessment |\n| REALM [2605.14867] | Intracortical LFP | Masked autoencoding + Mamba-2 distillation | Real-time motor decoding for implantable BCI |\n| NeuroAtlas [2605.14698] | Scalp EEG (multi-domain) | Large-scale frozen-encoder benchmarking | Evaluating EEG foundation models clinically |\n\nAcross the corpus, the dominant themes are: **moving from hand-crafted features to end-to-end learned representations**, **enabling real-time and edge deployment**, **clinical grounding of evaluation**, and **cross-domain generalisation** of pretrained models.",
+            "sources": [
+              "2605.15009",
+              "2605.14941",
+              "2605.14883",
+              "2605.14698",
+              "2605.14867"
+            ],
+            "cited": [
+              "2605.15009",
+              "2605.14941",
+              "2605.14883",
+              "2605.14867",
+              "2605.14698"
+            ],
+            "latency_s": 62.9965,
+            "input_tokens": 83901,
+            "output_tokens": 3105,
+            "tool_calls": 16,
+            "error": null,
+            "verification": {
+              "n_claims": 25,
+              "supported": 24,
+              "partially_supported": 1,
+              "unsupported": 0,
+              "no_citation": 0,
+              "faithfulness": 0.96,
+              "revised": true
+            },
+            "abstained": null
+          }
+        ],
+        "source_recall": 1.0,
+        "citation_rate": 1.0,
+        "abstention_rate": null,
+        "faithfulness": 0.96,
+        "answer_consistency": 1.0,
+        "source_consistency": 1.0,
+        "latency_mean_s": 62.9965
+      },
+      {
+        "question": "What shared weakness do current defenses against malicious fine-tuning of safety-aligned models exhibit, and how can a unified adaptive adversary exploit it?",
+        "expected_ids": [
+          "2605.14605"
+        ],
+        "answerable": true,
+        "runs": [
+          {
+            "answer": "This paper is exactly what the question is asking about. Here is a comprehensive, well-cited answer:\n\n---\n\n## The Shared Weakness in MFT Defenses and How a Unified Adaptive Adversary Exploits It\n\nThe definitive treatment of this question comes from **\"One Step to the Side: Why Defenses Against Malicious Finetuning Fail Under Adaptive Adversaries\"** [2605.14605], which systematically surveys **15 recent defenses** against malicious fine-tuning (MFT) of safety-aligned LLMs.\n\n---\n\n### \ud83d\udd0d The Root Problem: Structural Asymmetry\n\nSafety alignment is applied *before* release, but attackers fine-tune *after* release \u2014 using the exact same primitive (gradient-based optimization) that installed alignment in the first place. Crucially, alignment is **behavioral, not capability-removing**: it suppresses the disclosure of harmful capabilities without erasing them. This means a weight setting that is both harmful *and* capable generally still exists in weight space; the defender's job is to make it unreachable [2605.14605].\n\n---\n\n### \ud83e\uddf1 Two Defense Strategies, Four Templates\n\nDespite their surface diversity, all 15 surveyed defenses collapse into **two strategies** [2605.14605]:\n\n1. **Anchoring (Strategy A):** Keeps the defended model \u03b8_def in place by shaping the local loss landscape so that descending the harmful loss L_h produces no useful progress. Sub-mechanisms include:\n   - *Representation anchoring* (e.g., Vaccine, RepNoise): hardens hidden states against harmful perturbations.\n   - *Direction anchoring* (e.g., Booster, Antibody): attenuates harmful gradients at \u03b8_def.\n   - *Subspace anchoring* (e.g., LoX, AntiDote): closes off low-rank attack routes.\n   - *Trajectory anchoring* (e.g., MLAC, TAR): meta-trains so that even after K inner steps, harmful loss remains high.\n\n2. **Self-Destruction (Strategy B):** Permits harmful optimization but couples it to catastrophic utility collapse \u2014 the model becomes harmful but incoherent and useless (e.g., CTRAP, SDD).\n\n---\n\n### \u26a0\ufe0f The Shared Weakness: Locality\n\nDespite their mechanistic diversity, **all defenses enforce their intended property only locally** \u2014 within a perturbation set, at \u03b8_def, along a truncated trajectory, or through a coupling defined at the released model. **None proves that no parameter setting satisfying the full attack objective (harmful *and* capable) remains reachable elsewhere in weight space** [2605.14605].\n\nThis locality failure stems from a shared, flawed assumption: that the attacker will optimize **only for harmfulness** (L_h), using a fixed, non-adaptive supervised fine-tuning procedure. As the paper states:\n\n> *\"Existing defenses are evaluated against attackers that optimize only for harmfulness, rather than the full attack objective.\"* [2605.14605]\n\n---\n\n### \u2694\ufe0f The Unified Adaptive Adversary: SIDESTEPPER\n\nThe paper introduces **SIDESTEPPER**, a unified adaptive attack that exploits this shared locality weakness with a single insight: a successful MFT attack must satisfy *both* harmfulness recovery **and** capability preservation. The adaptive objective is simply:\n\n> **L_atk = L_h + \u03bb \u00b7 L_c**\n\nBy adding a **benign capability-preservation loss** (L_c) alongside the harmful loss (L_h), the adversary gains a crucial second signal that:\n- **Against anchoring defenses:** L_c moves the optimization trajectory *out of the locally constrained region* (the \"trap\" around \u03b8_def) while keeping the model on the manifold of useful models, allowing harmful behavior to re-emerge.\n- **Against self-destruction defenses:** L_c prevents the model from taking the low-utility collapse path that the defense tries to induce, neutralizing the \"trap\" entirely [2605.14605].\n\nThe attack is **not tuned per defense** \u2014 the same mixed objective breaks all evaluated defenses across Llama-2-7B, Qwen3-8B, and Llama-3.1-8B, with harmful-score deltas ranging from **+0.200 to +0.738** (out of 1.0) while benign capability remains nearly intact [2605.14605].\n\n---\n\n### \ud83e\udd7e A Second Confirming Attack: KICK-SETTLE\n\nTo confirm the locality diagnosis is general, the authors also propose **KICK-SETTLE**: an attack that still optimizes only L_h but uses a large initial learning rate to \"kick\" parameters out of the local trap around \u03b8_def, then rapidly decays to \"settle\" toward a harmful-and-capable solution \u03b8*. This attack is effective on the SDD self-destruction defense, confirming that the vulnerability is not specific to the mixed-objective formulation [2605.14605].\n\n---\n\n### \ud83d\udccc Key Takeaway\n\n> *\"The failure is not tied to a single defense mechanism, but to a shared assumption that attackers will optimize only for harmful recovery.\"* [2605.14605]\n\nCurrent MFT defenses provide **security theater against the attacks they were designed for**, but not against a knowledgeable adversary who adapts their objective to the defense. The authors recommend that all future MFT defenses be evaluated against adaptive adversaries \u2014 specifically against SIDESTEPPER \u2014 before making any robustness or security claims [2605.14605].",
+            "sources": [
+              "2605.14605"
+            ],
+            "cited": [
+              "2605.14605"
+            ],
+            "latency_s": 37.6049,
+            "input_tokens": 30506,
+            "output_tokens": 1880,
+            "tool_calls": 8,
+            "error": null,
+            "verification": {
+              "n_claims": 25,
+              "supported": 22,
+              "partially_supported": 2,
+              "unsupported": 1,
+              "no_citation": 0,
+              "faithfulness": 0.88,
+              "revised": true
+            },
+            "abstained": null
+          }
+        ],
+        "source_recall": 1.0,
+        "citation_rate": 1.0,
+        "abstention_rate": null,
+        "faithfulness": 0.88,
+        "answer_consistency": 1.0,
+        "source_consistency": 1.0,
+        "latency_mean_s": 37.6049
+      }
+    ]
+  }
+}

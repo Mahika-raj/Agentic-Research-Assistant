@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-ReportKind = Literal["retrieval", "retrieval_sweep", "agent"]
+ReportKind = Literal["retrieval", "retrieval_sweep", "agent", "verifier_ablation"]
 HUMAN_REVIEWS_FILE = "human_reviews.jsonl"
 
 

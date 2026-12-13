@@ -34,11 +34,11 @@ A research assistant that retrieves relevant papers from a 100-paper arXiv corpu
 - 🔁 **LLM client** — Anthropic SDK wrapper with retries (tenacity, exponential backoff), Pydantic-validated structured outputs with self-correcting retry loop, JSONL tracing
 - 🤖 **Single agent** — Manual tool-use loop over three tools (`search_papers`, `get_paper_metadata`, `get_paper_section`), parallel tool calls answered in one turn, a tool-call budget that forces a final cited answer, JSONL run traces
 - 👥 **Multi-agent pipeline** — Coordinator plans sub-questions (Pydantic-validated) → researchers run concurrently with `asyncio` → analyst extracts findings, agreements, conflicts and gaps → writer produces the cited answer
-- 📏 **Eval harness** — Retrieval precision@k / recall@k / hit@k / MRR / latency p50-p95 with an alpha sweep; agent source recall, citation rate, latency, run-to-run consistency (answer-embedding cosine + source-set Jaccard), faithfulness and unsupported-claim rate from the verifier, and correct / false abstention from an LLM judge
+- 📏 **Eval harness** — Retrieval precision@k / recall@k / hit@k / MRR / latency p50-p95 with an alpha sweep; agent source recall, citation rate, latency, run-to-run consistency (answer-embedding cosine + source-set Jaccard), faithfulness and unsupported-claim rate from the verifier, correct / false abstention from an LLM judge, and two ablations: single agent vs team on the same questions, and the verifier switched off vs on
 - 🔎 **Verifier agent** — Runs on a different, stronger model than the writer (Claude Opus 5.5 checking Claude Sonnet 4.6) so it doesn't share the writer's blind spots. Splits an answer into atomic claims, gathers evidence from the cited papers only (abstract, top chunks, and the text around every number a claim states), judges each claim in one call with a word-for-word quote, checks in code that each quote really occurs in the evidence, and rewrites unsupported or overreaching claims
 - 🏷️ **Topical gold set** — 70 LLM-drafted questions (64 answerable with labelled relevant papers, 6 the corpus cannot answer) in `evals/datasets/topical_gold.jsonl`
 - 📊 **Dashboard** — Streamlit app to ask questions, explore retrieval scores, inspect traces, compare eval runs, and rate answers (human review)
-- 🧪 **Tests** — 92 offline tests (mocked LLM) covering retry logic, schema validation, hybrid scoring, the agent loop, the multi-agent pipeline, the verifier, gold-set building, eval metrics, and a dashboard smoke test
+- 🧪 **Tests** — 95 offline tests (mocked LLM) covering retry logic, schema validation, hybrid scoring, the agent loop, the multi-agent pipeline, the verifier, gold-set building, eval metrics, and a dashboard smoke test
 
 ---
 
@@ -157,6 +157,17 @@ uv run python -m src.evals.build_gold --n-topical 70 --n-unanswerable 6
 # Agent quality, faithfulness, abstention, latency and consistency (calls the API)
 uv run python -m src.evals.run agent --mode single --gold evals/datasets/topical_gold.jsonl \
     --n-questions 8 --n-unanswerable 4 --runs 2 --temperature -1 --verify --judge-abstention
+
+# Ablation: single agent vs team on the same questions (run once per mode)
+uv run python -m src.evals.run agent --mode single --dataset evals/datasets/mode_comparison.jsonl \
+    --runs 1 --no-consistency --verify
+uv run python -m src.evals.run agent --mode multi --dataset evals/datasets/mode_comparison.jsonl \
+    --runs 1 --no-consistency --verify
+
+# Ablation: verifier off vs on. Rewrites the verified drafts of a saved agent run, then a
+# judge model that wrote neither version scores both
+uv run python -m src.evals.verifier_ablation evals/results/<agent run>.json \
+    --fixer-model claude-opus-5-5 --judge-model claude-sonnet-5-5
 ```
 
 `--temperature -1` uses the API default so repeated runs actually vary; `--verify` runs the verifier on the first run of each answerable question (`--verify-runs` to change).
@@ -196,13 +207,38 @@ Agent eval (single agent, 8 answerable + 4 unanswerable questions, 2 runs each a
 
 The remaining 22% of claims are "partially supported": overreach such as a dropped qualifier or an added mechanism, which the verifier's rewrite narrows. These numbers come from a Sonnet 4.6 checker. Re-checking the same 8 answers with the independent Opus 5.5 checker (now the default) gives 0.70 fully supported and 2.1% unsupported (4 of 194): the same-model checker was more lenient. The gold set is LLM-labelled and the sample is small, so treat these as indicative.
 
+#### Ablations
+
+**Single agent vs team.** The same 3 questions (2 broad, 1 narrow, in `evals/datasets/mode_comparison.jsonl`; expected papers chosen from titles before running), one run each, every answer graded by the Opus 5.5 checker:
+
+| | Single agent | Team |
+|---|---:|---:|
+| Expected papers cited | 10 / 10 | 10 / 10 |
+| Faithfulness (claims fully supported) | **0.87** | 0.59 |
+| Unsupported claims | 1.3% (1 of 75) | 7.5% (5 of 67) |
+| Latency p50 | 63 s | 141 s |
+| Writer cost, 3 questions | $0.70 | $2.92 |
+
+The team found the same papers but was slower, about 4x the cost, and less faithful on all three questions; on the narrow one it also pulled in off-topic papers. A likely cause is that every hand-off (researcher → analyst → writer) is a summary of a summary, so claims drift from the source text. The corpus is small (at most about 5 papers per topic), so there is little breadth for the team to win on. Three questions is a first look, not a verdict; the single agent stays the default.
+
+**Verifier off vs on.** The 8 verified drafts from the agent eval above, rewritten by the Opus 5.5 verifier, with both versions scored by Claude Sonnet 5.5, a judge that wrote neither:
+
+| | Verifier off | Verifier on |
+|---|---:|---:|
+| Faithfulness (claims fully supported) | 0.76 | **0.88** |
+| Unsupported claims | 3 of 163 | **0 of 171** |
+| Partially supported claims | 37 | 21 |
+| Words per answer | 1,233 | 1,050 |
+
+Every one of the 8 answers improved. The claim count went up rather than down, so the gain does not come from deleting claims: the rewrite narrows overreach, which also makes answers about 15% shorter. A different judge gives a different baseline (Opus scored the same drafts 0.70), so compare numbers from the same judge only.
+
 ### Dashboard
 
 ```bash
 uv run streamlit run dashboard/app.py
 ```
 
-Tabs: **Ask** (single or multi-agent, with tool-call steps), **Retrieval explorer** (combined, dense and BM25 scores per chunk), **Traces**, **Evals** (alpha sweep chart, run-vs-run comparison, agent metrics) and **Human review** (rate eval answers 1–5, saved to `evals/results/human_reviews.jsonl`). Everything except Ask works without an API key.
+Tabs: **Ask** (single or multi-agent, with tool-call steps), **Retrieval** (combined, dense and BM25 scores per chunk), **Traces**, **Evals** (alpha sweep chart, run-vs-run comparison, agent metrics, ablation charts) and **Review** (rate eval answers 1–5, saved to `evals/results/human_reviews.jsonl`). Everything except Ask works without an API key.
 
 **Hosted version:** [research-assistant-mahika.streamlit.app](https://research-assistant-mahika.streamlit.app). When the `APP_PASSWORD` secret is set (as it is on the hosted app), the dashboard runs in demo mode: the writer and checker models and the data paths are fixed, Traces and Evals read a committed snapshot of real runs in `demo/`, and Ask is unlocked only with the password, because every question spends API credit.
 
@@ -212,7 +248,7 @@ Tabs: **Ask** (single or multi-agent, with tool-call steps), **Retrieval explore
 uv run pytest
 ```
 
-92 tests, all passing, no API key needed.
+95 tests, all passing, no API key needed.
 
 ---
 
@@ -227,6 +263,7 @@ A few choices worth calling out:
 - **Mocked tests for the LLM client** — Tests verify retry behavior, schema validation, and tracing without hitting the API. Fast, deterministic, and free to run.
 - **Manual agent loop over the Messages API** — The loop lives in `src/agents/agent.py` rather than an SDK runner, so every step, tool call and token count is captured in traces and the tool budget can force a final answer.
 - **Verifier as a separate agent on a separate model** — The writer (Sonnet 4.6) and checker (Opus 5.5) are different models, so a mistake the writer is prone to is less likely to be waved through by a judge with the same tendencies. The checker sees only the cited papers' text, never the writer's reasoning, and a deterministic n-gram check confirms the judge's quotes exist (tolerant of PDF spacing noise), so it cannot invent support.
+- **Single agent by default** — On the same questions the team mode found the same papers but was slower, costlier and less faithful (see Ablations), so the dashboard and evals default to the single agent.
 - **Serialized searches, parallel researchers** — The local Qdrant store allows one open client per process, so the search client is cached and searches are guarded by a lock; researchers still run concurrently through the LLM-bound part of their work.
 
 ---
@@ -239,6 +276,8 @@ A few choices worth calling out:
 - [x] **Phase 6** — Streamlit dashboard with trace viewer, run comparison, and interactive retrieval explorer
 - [x] Topical gold set (LLM-labelled) with unanswerable questions for abstention
 - [x] Verifier agent for claim-level faithfulness
+- [x] Ablations: single agent vs team, verifier off vs on
+- [ ] Repeat the single vs team comparison on more questions and a larger corpus
 - [ ] Hand-check the gold set and a sample of verifier verdicts
 - [ ] Grow the corpus to 1,000+ papers with overlapping topics
 - [x] Deploy a hosted demo ([Streamlit Community Cloud](https://research-assistant-mahika.streamlit.app))

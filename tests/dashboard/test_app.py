@@ -65,3 +65,15 @@ def test_hosted_demo_locks_settings_and_gates_ask(app: AppTest, monkeypatch: pyt
     assert app.button[0].disabled and app.error
     app.text_input[pw].input("s3cret").run()
     assert not app.button[0].disabled
+
+
+def test_evals_tab_shows_ablations_from_demo_snapshot(app: AppTest) -> None:
+    # The committed snapshot the hosted demo serves: single vs team and verifier off/on.
+    app.session_state["results_dir"] = str(Path(APP).parents[1] / "demo" / "results")
+    app.run()
+    assert not app.exception
+    assert "Ablations" in [s.value for s in app.subheader]
+    labels = {m.label for m in app.metric}
+    assert {"Faithfulness, on", "Unsupported claims, on", "Claims, on"} <= labels
+    # The headline agent run is the gold-set eval, not the newest comparison run.
+    assert "topical_gold" in app.selectbox(key="agent_run").value.meta["dataset"]

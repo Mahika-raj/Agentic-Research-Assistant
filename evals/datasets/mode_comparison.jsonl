@@ -1,0 +1,3 @@
+{"question": "What does this corpus say about quantizing large language models: the methods proposed, and the risks or side effects quantization introduces?", "expected_ids": ["2605.15152", "2605.15138", "2605.14929", "2605.14844"]}
+{"question": "What approaches does this corpus take to analysing EEG and other brain-signal data, and what problems do they target?", "expected_ids": ["2605.15009", "2605.14941", "2605.14883", "2605.14698", "2605.14867"]}
+{"question": "What shared weakness do current defenses against malicious fine-tuning of safety-aligned models exhibit, and how can a unified adaptive adversary exploit it?", "expected_ids": ["2605.14605"]}
